@@ -3314,7 +3314,7 @@ const dmLayer = vec(dmSrc, dmStyle, {zIndex: 9, maxResolution: DM_MAXRES, visibl
 const ehSrc = new ol.source.Vector({strategy: ol.loadingstrategy.bbox, loader: async (ext, res, proj, ok, fail) => {
   const f = await ladeOaf(["bp_erhaltungsbereichflaeche", "so_gebiet"], ext).catch(() => null);
   if (!f) { fail(); return; }
-  const neu = f.map(x => { const id = x.props.gmlId || x.props.uuid || x.props.id; if (id && ehSrc.getFeatureById(id)) return null; const o = new ol.Feature({geometry: x.geometry, name: erhaltungsName(x.props)}); if (id) o.setId(id); return o; }).filter(Boolean);
+  const neu = f.map(x => { const id = x.props._id || x.props.gmlId; if (id && ehSrc.getFeatureById(id)) return null; const o = new ol.Feature({geometry: x.geometry, name: erhaltungsName(x.props)}); if (id) o.setId(id); return o; }).filter(Boolean);
   ehSrc.addFeatures(neu); ok(neu); bfKeyUpdate();
 }});
 const ehStyle = St({stroke: new ol.style.Stroke({color: "#e0335b", width: 3, lineDash: [8, 5]}), fill: Fl("rgba(224,51,91,.10)")});
@@ -4581,7 +4581,7 @@ async function ladeOaf(colls, ext) {
   const res = await Promise.all(colls.map(c => fetch(CFG.xplanApi + c + "/items?" + new URLSearchParams({f: "json", limit: 100, bbox: ext.map(v => v.toFixed(1)).join(","), "bbox-crs": crs, crs}), {signal: AbortSignal.timeout(9000)})
     .then(r => r.ok ? r.json() : null).catch(() => null)));
   if (res.every(j => !j)) return null;
-  return res.flatMap((j, i) => (j?.features || []).filter(f => f.geometry).map(f => ({props: {...f.properties, _coll: colls[i]}, geometry: gj.readGeometry(f.geometry)})))
+  return res.flatMap((j, i) => (j?.features || []).filter(f => f.geometry).map(f => ({props: {...f.properties, _coll: colls[i], _id: f.id}, geometry: gj.readGeometry(f.geometry)})))
     .filter(f => erhaltungsFeature(f.props));
 }
 // SO_Gebiet enthält auch Sanierungs- und andere Gebiete: nur Erhaltungs-Gebiete zählen
@@ -4589,7 +4589,8 @@ const erhaltungsFeature = p => p._coll !== "so_gebiet" || Object.entries(p).some
 function erhaltungsName(p) {
   const alle = Object.entries(p).filter(([k]) => !/^(text|refTextInhalt|refBegruendungInhalt)$/.test(k)).map(([, v]) => String(v)).join(" ");
   const grund = /Gestalt/i.test(alle) ? "Erhalt der städtebaulichen Eigenart" : /Wohnbev/i.test(alle) ? "Erhalt der Wohnbevölkerung" : /Umstruk/i.test(alle) ? "bei Umstrukturierung" : "";
-  return [p.xpPlanName && planTitle(p.xpPlanName), grund].filter(Boolean).join(": ");
+  const plan = /^StErhVO_/i.test(p.xpPlanName || "") ? "Erhaltungsverordnung " + p.xpPlanName.slice(8).replace(/([a-zäöüß])([A-Z])/g, "$1 $2").replace(/-/g, " - ") : p.xpPlanName && planTitle(p.xpPlanName);
+  return [plan, grund].filter(Boolean).join(": ");
 }
 async function runChecks(coord, plot, id) {
   const {pg, base, req} = checkFetch(coord, plot);
@@ -4600,7 +4601,7 @@ async function runChecks(coord, plot, id) {
     if (!el || id !== queryId) return;
     const set = (cls, html) => { el.className = cls; el.innerHTML = `<b>${esc(k.label)}</b>: ${html}`; ovSet(k.id, cls); };
     if (t == null) return set("unk", `<span class="hint">Dienst nicht erreichbar, bitte selbst beim Bezirksamt erfragen.</span>`);
-    const hits = (k.oaf ? t : readGml(t)).filter(f => buf > 0 ? !f.geometry || f.geometry.intersectsExtent(ext) : touches(f.geometry, pg, ext));
+    const hits = (k.oaf ? t.filter(f => !/^StErhVO/i.test(f.props.xpPlanName || "")) : readGml(t)).filter(f => buf > 0 ? !f.geometry || f.geometry.intersectsExtent(ext) : touches(f.geometry, pg, ext));
     if (!hits.length) return set("ok", esc(k.none));
     const names = [...new Set(hits.map(f => k.oaf ? erhaltungsName(f.props) : (k.nameAttrs || []).map(a => f.props[a]).find(Boolean)).filter(Boolean).map(shortName))].slice(0, 3);
     set("hit", esc(k.hit) + (names.length ? ` <span class="hint">(${esc(names.join(", "))})</span>` : ""));
