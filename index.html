@@ -463,17 +463,17 @@ body.searching .recent:not(.leer) { opacity: 1; visibility: visible; pointer-eve
 .ov-fix b { color: var(--fg); font-weight: 600; }
 /* ---------- Kopf: weiße Karte mit Wortmarke, zentrierter Frage, Suchkapsel und Hamburg-Skyline als Linienzeichnung ----------
    Raster ordnet die Teile; auf dem Handy nach der Suche wird daraus eine schmale Leiste (Haus, Wortmarke, Suchfeld, Menü). */
-.side > header { position: relative; flex-shrink: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "logo name menu" "sky sky sky" "search search search";
+header.kopf { position: relative; flex-shrink: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "logo name menu" "sky sky sky" "search search search";
   align-items: center; column-gap: 10px; padding: calc(16px + env(safe-area-inset-top, 0px)) 18px 0; background: var(--panel); color: var(--fg); border-radius: 28px; box-shadow: var(--shadow); overflow: hidden; isolation: isolate; container-type: inline-size; }
-.side > header > * { position: relative; z-index: 1; }
-.side > header .logo { grid-area: logo; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: var(--navy); color: #fff; display: grid; place-items: center; }
-.side > header .logo svg { width: 22px; height: 22px; }
-.side > header > div { grid-area: name; min-width: 0; }
-.side > header h1 { margin: 0; font: 700 23px/1 var(--display); letter-spacing: -.03em; color: #fff; white-space: nowrap; }
-.side > header h1 span { color: inherit; }
+header.kopf > * { position: relative; z-index: 1; }
+header.kopf .logo { grid-area: logo; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: var(--navy); color: #fff; display: grid; place-items: center; }
+header.kopf .logo svg { width: 22px; height: 22px; }
+header.kopf > div { grid-area: name; min-width: 0; }
+header.kopf h1 { margin: 0; font: 700 23px/1 var(--display); letter-spacing: -.03em; color: #fff; white-space: nowrap; }
+header.kopf h1 span { color: inherit; }
 .menubtn { grid-area: menu; display: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: var(--fill); color: #fff; place-items: center; }
 .menubtn svg { width: 22px; height: 22px; }
-.side > header :is(.logo, .menubtn):hover { filter: none; }
+header.kopf :is(.logo, .menubtn):hover { filter: none; }
 .banner { grid-area: sky; align-self: start; justify-self: end; z-index: 2; width: 48%; margin: 14px 0 0; text-align: left; }
 .banner figcaption { font: 500 clamp(14px, 4.2cqw, 17px)/1.25 var(--display); letter-spacing: -.01em; color: var(--fg); text-wrap: balance; }
 .banner figcaption b { font-weight: 800; }
@@ -650,6 +650,8 @@ body.bezahlt .ov-lock { display: none; }
 /* Zweiter Schalter (Baudenkmale, rot) direkt unter dem Baufenster-Schalter */
 .dmkey { margin-top: 42px; }
 .dmkey i { border-color: var(--dm); background: var(--dm-fill); }
+.ehkey { margin-top: 84px; }
+.ehkey i { border: 2px dashed #e0335b; background: rgba(224,51,91,.14); }
 body:not(.has-result) .btn3d { display: none; }
 body:not(.has-result) .bfkey { display: none !important; }
 .tip { background: rgba(20,32,48,.9); color: #fff; padding: 3px 8px; border-radius: 6px; font: 12px var(--sans); white-space: nowrap; }
@@ -859,24 +861,24 @@ body.is3d .view3d { display: block; }
   .app { padding: 0; gap: 0; }
   .side { margin: 0; padding: 0 12px 12px; }
   body:not(.has-result) .side { padding: 0; gap: 0; overflow: visible; }
-  .side > header { margin: 0 -12px; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 0; border-radius: 0 0 30px 30px; }
-  body:not(.has-result) .side > header { margin: 0; }
-  .side > header h1 { font-size: 22px; }
+  header.kopf { margin: 0 -12px; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 0; border-radius: 0 0 30px 30px; }
+  body:not(.has-result) header.kopf { margin: 0; }
+  header.kopf h1 { font-size: 22px; }
   .banner { margin-top: 10px; }
   form.search { margin: 2px 0 16px; }
   form.search input { font-size: 17px !important; }
   .skyline { margin-top: 6px; }
   body:not(.has-result) .mapwrap { margin: 12px 10px calc(10px + env(safe-area-inset-bottom, 0px)); border-radius: 26px; }
   /* Wechsel Start ↔ Ergebnis: Kopfinhalt blendet weich über statt zu springen */
-  body:not(.has-result) .side > header > * { animation: kopf-start .32s var(--ease) both; }
-  body.has-result .side > header > * { animation: kopf-klein .32s var(--ease) both; }
+  body:not(.has-result) header.kopf > * { animation: kopf-start .32s var(--ease) both; }
+  body.has-result header.kopf > * { animation: kopf-klein .32s var(--ease) both; }
   /* Nach der Suche: schmale weiße Leiste mit Haus, Wortmarke, Suchfeld und Menü */
-  body.has-result .side > header { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "logo name search menu"; column-gap: 8px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px; }
+  body.has-result header.kopf { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "logo name search menu"; column-gap: 8px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px; }
   body.has-result .banner, body.has-result .skyline { display: none; }
-  body.has-result .side > header > div { cursor: pointer; }
-  body.has-result .side > header h1 { font-size: 19px; }
-  body.has-result .side > header :is(.logo, .menubtn) { width: 36px; height: 36px; border-radius: 11px; }
-  body.has-result .side > header .logo svg { width: 19px; height: 19px; }
+  body.has-result header.kopf > div { cursor: pointer; }
+  body.has-result header.kopf h1 { font-size: 19px; }
+  body.has-result header.kopf :is(.logo, .menubtn) { width: 36px; height: 36px; border-radius: 11px; }
+  body.has-result header.kopf .logo svg { width: 19px; height: 19px; }
   body.has-result form.search { margin: 0 0 0 2px; padding: 0; background: var(--fill); box-shadow: none; }
   body.has-result form.search:focus-within { box-shadow: 0 0 0 2px var(--accent); }
   body.has-result form.search svg { left: 12px; width: 15px; height: 15px; }
@@ -893,7 +895,7 @@ body.is3d .view3d { display: block; }
   body.detail .side { position: absolute; inset: 0; z-index: 20; max-height: none; border: 0; }
   /* Wechsel Übersicht ↔ Detailseite wie ein Seitenwechsel: Detailseite schiebt sich von rechts über die Übersicht,
      der Kopf bleibt stehen, die Karte bleibt unten liegen (sie gehört zum ruhigen Hintergrund). */
-  .side > header { view-transition-name: kopf; }
+  header.kopf { view-transition-name: kopf; }
   ::view-transition-group(info) { animation: none; }
   ::view-transition-old(info), ::view-transition-new(info) { mix-blend-mode: normal; animation-duration: .44s; animation-timing-function: cubic-bezier(.32, .72, 0, 1); animation-fill-mode: both; }
   .vt-vor::view-transition-new(info) { animation-name: seite-rein; box-shadow: -12px 0 32px rgba(0,0,0,.55); }
@@ -925,11 +927,11 @@ body.is3d .view3d { display: block; }
   /* Nach der Suche: weiße Leiste schwebt oben, Karte darunter, Infos als hellblaues Blatt */
   body.has-result .app { grid-template-rows: minmax(0, 1fr); padding-top: calc(66px + env(safe-area-inset-top, 0px)); }
   body.has-result .mapwrap { order: -1; border-radius: 0; box-shadow: none; }
-  body.has-result:not(.detail) .side > header { position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; z-index: 6; margin: 0; padding: 7px 8px; border-radius: 24px; box-shadow: var(--shadow-lg); transition: border-radius .2s; }
-  body.has-result.searching:not(.detail) .side > header { border-radius: 24px 24px 0 0; }
+  body.has-result:not(.detail) header.kopf { position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; z-index: 6; margin: 0; padding: 7px 8px; border-radius: 24px; box-shadow: var(--shadow-lg); transition: border-radius .2s; }
+  body.has-result.searching:not(.detail) header.kopf { border-radius: 24px 24px 0 0; }
   /* Detailseite: Leiste oben bündig, unten rund */
   body.detail .side { margin: 0; background: var(--bg); }
-  body.detail .side > header { position: sticky; top: 0; z-index: 5; margin: 0 -12px; border-radius: 0 0 26px 26px; box-shadow: var(--shadow); }
+  body.detail header.kopf { position: sticky; top: 0; z-index: 5; margin: 0 -12px; border-radius: 0 0 26px 26px; box-shadow: var(--shadow); }
   /* Übersicht im Blatt: groß und luftig */
   body.has-result .plan-name { font-size: 27px; }
   .ov-plan { padding: 10px 16px 11px; gap: 2px; }
@@ -984,6 +986,7 @@ body.is3d .view3d { display: block; }
 }
 
 /* ---------- Vollständiger Bericht (Vorschau) ---------- */
+.ov-row .ov-label small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; margin-top: 2px; }
 .ov-pro .ov-label small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; margin-top: 2px; }
 .pro-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 dialog.pro { border: 0; padding: 0; background: var(--panel); color: var(--fg); border-radius: 24px; width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); box-shadow: var(--shadow-lg); overscroll-behavior: contain; }
@@ -1061,8 +1064,8 @@ ul.quellen b { color: var(--fg); font-weight: 600; }
   html, body, .app, .side { display: block; height: auto; overflow: visible; background: #fff; }
   body { color: #000; font-size: 9.5pt; line-height: 1.38; }
   .side { position: static; padding: 0; border: 0; }
-  .side > header { position: relative; display: block; margin: 0; padding: 0 0 8px; box-shadow: none; border-radius: 0; }
-  .skyline, .side > header .logo { display: none !important; }
+  header.kopf { position: relative; display: block; margin: 0; padding: 0 0 8px; box-shadow: none; border-radius: 0; }
+  .skyline, header.kopf .logo { display: none !important; }
   .banner { margin: 4px 0 0; text-align: left; } .banner figcaption { font-size: 12pt; }
   .printonly { display: block; font-weight: 600; margin: 0 0 12px; }
   .side > .legal, .side > .legal-hinweis { display: block; font-weight: 400; font-size: 7pt; color: #444; margin: 8pt 0 0; }
@@ -1088,7 +1091,7 @@ ul.quellen b { color: var(--fg); font-weight: 600; }
   .checks li, .checks li.hit { padding: 1pt 0 1pt 16pt; background: none; font-size: 8.5pt; }
   .checks li::before { left: 0; top: 2pt; }
   .view3d, .mbar, .lpring, .mtip, .tip, .bfkey { display: none !important; }
-  dialog.pro, .side > header { display: none !important; }
+  dialog.pro, header.kopf { display: none !important; }
   /* iPhone druckt Hintergründe mit: alles Dunkle ausdrücklich weiß */
   :root { --panel: #fff; --shadow: none; --shadow-lg: none; --navy: #1f4fa3; }
   html, body, .app, .side, #results, #results > section.card, #results .card, .big > *, dl.contact, .checksum, .checksum * { background: #fff !important; }
@@ -1129,23 +1132,23 @@ ul.quellen b { color: var(--fg); font-weight: 600; }
 }
 
 /* Logo im Kopf: Michels Zeichen, Schriftzug in der Apple-Systemschrift wie der Rest */
-.side > header .logo { background: transparent; }
-.side > header .logo svg { width: 30px; height: 30px; }
-.side > header h1 { display: flex; flex-direction: column; gap: 3px; padding-left: 12px; border-left: 1px solid rgba(255,255,255,.4); font: 700 24px/1 var(--sans); letter-spacing: -.02em; }
-.side > header h1 small { font: 500 12.5px/1.1 var(--sans); letter-spacing: 0; color: rgba(255,255,255,.7); }
+header.kopf .logo { background: transparent; }
+header.kopf .logo svg { width: 30px; height: 30px; }
+header.kopf h1 { display: flex; flex-direction: column; gap: 3px; padding-left: 12px; border-left: 1px solid rgba(255,255,255,.4); font: 700 24px/1 var(--sans); letter-spacing: -.02em; }
+header.kopf h1 small { font: 500 12.5px/1.1 var(--sans); letter-spacing: 0; color: rgba(255,255,255,.7); }
 @media (max-width: 760px) {
-  .side > header h1 { font-size: 22px; }
-  body.has-result .side > header h1 { font-size: 19px; padding-left: 9px; gap: 0; }
-  body.has-result .side > header h1 small { display: none; }
-  body.has-result .side > header .logo svg { width: 25px; height: 25px; }
+  header.kopf h1 { font-size: 22px; }
+  body.has-result header.kopf h1 { font-size: 19px; padding-left: 9px; gap: 0; }
+  body.has-result header.kopf h1 small { display: none; }
+  body.has-result header.kopf .logo svg { width: 25px; height: 25px; }
 }
 /* iPhone (Safari 26): Statusleiste in Kopffarbe. Ohne festen Streifen oben färbt Safari die Leiste schwarz
    (Seitenhintergrund) und lässt sie weich über den grauen Kopf auslaufen; das sah verschwommen aus. */
 /* PC: Bericht (Detailseite) über den ganzen Bildschirm statt in der schmalen Spalte; Karte bleibt darunter gezeichnet (für Kartenbild im Druck) */
 @media screen and (min-width: 761px) {
   body.detail .side { position: fixed; inset: 0; z-index: 20; margin: 0; padding: 24px max(24px, calc(50vw - 500px)) 40px; background: var(--bg); }
-  body.detail .side > header :is(.banner, .skyline) { display: none; } /* Kopf schmal: Logo und Suche, keine große Skyline über dem Bericht */
-  body.detail .side > header { padding-top: 16px; }
+  body.detail header.kopf :is(.banner, .skyline) { display: none; } /* Kopf schmal: Logo und Suche, keine große Skyline über dem Bericht */
+  body.detail header.kopf { padding-top: 16px; }
 }
 .statusbg { display: none; }
 @media screen and (max-width: 760px) {
@@ -1159,8 +1162,8 @@ ul.quellen b { color: var(--fg); font-weight: 600; }
   .banner { width: 52%; } .banner figcaption { font-size: 13.5px; }
   form.search button[type=submit] { padding: 0 16px; }
   form.search input { padding-right: 6px; }
-  body.has-result .side > header h1 { font-size: 17px; padding-left: 6px; }
-  body.has-result .side > header { column-gap: 6px; }
+  body.has-result header.kopf h1 { font-size: 17px; padding-left: 6px; }
+  body.has-result header.kopf { column-gap: 6px; }
   form.search input::placeholder { font-size: 15px; }
   body.has-result form.search input { padding: 0 4px 0 29px; }
   body.has-result form.search svg { left: 10px; }
@@ -1195,7 +1198,7 @@ ul.quellen b { color: var(--fg); font-weight: 600; }
 </nav>
 <div class="app">
   <aside class="side">
-    <header>
+    <header class="kopf">
       <button type="button" class="logo" id="homeBtn" aria-label="Zur Startseite" title="Zur Startseite"><svg viewBox="0 0 215 213" aria-hidden="true"><path d="M0 68 117 0v73L70 100v113H0ZM135 118l80-46v141h-80Z" fill="currentColor"/></svg></button>
       <div><h1>MoinPlan<small>Baurecht Hamburg</small></h1></div>
       <button type="button" class="menubtn" id="menuBtn" aria-label="Menü öffnen" aria-controls="drawer" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -1233,6 +1236,7 @@ ul.quellen b { color: var(--fg); font-weight: 600; }
     <div class="keyspop">
     <button type="button" class="bfkey" id="bfKey" aria-pressed="true" title="Baufenster aus dem Bebauungsplan ein- oder ausblenden" hidden><i aria-hidden="true"></i><span>Baufenster</span></button>
     <button type="button" class="bfkey dmkey" id="dmKey" aria-pressed="true" title="Baudenkmale (Denkmalliste Hamburg) ein- oder ausblenden" hidden><i aria-hidden="true"></i><span>Baudenkmal</span></button>
+    <button type="button" class="bfkey ehkey" id="ehKey" aria-pressed="true" title="Erhaltungsbereiche aus Bebauungsplänen ein- oder ausblenden" hidden><i aria-hidden="true"></i><span>Erhaltungsbereich</span></button>
     </div></div>
     <button type="button" class="btn3d" id="btn3d" aria-label="3D-Ansicht öffnen" title="Gebäude in 3D ansehen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg>3D</button>
     <button type="button" class="v3hinweis3d" id="bvHinweis" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V11l6-4 6 4v10z"/><path d="M15 21h6v-7l-6-3"/></svg>Neu: Ihr Bauvorhaben in 3D zeichnen</button>
@@ -1530,6 +1534,11 @@ const CHECKS = [
   {id: "erhaltung", label: "Städtebauliche Erhaltungsverordnung", url: "https://geodienste.hamburg.de/HH_WFS_Erhaltungsverordnung", type: "de.hh.up:erhaltungsverordnung", buffer: 0, nameAttrs: ["verordnung", "erhaltungsverordnung"],
    hit: "Das Grundstück liegt in einem Erhaltungsgebiet: Abriss, Umbau und Neubau brauchen eine besondere Genehmigung, und der Neubau muss sich ins Ortsbild einfügen.",
    none: "Keine städtebauliche Erhaltungsverordnung.", src: "Städtebauliche Erhaltungsverordnung Hamburg (HH_WFS_Erhaltungsverordnung), Datenlizenz Deutschland 2.0"},
+  // Erhaltungsbereiche, die ein Bebauungsplan selbst festsetzt (§ 172 BauGB); ergänzt die Erhaltungsverordnungen. Wie im Planportal „Erhaltungsbereiche aus Bebauungsplänen“:
+  // XPlanung-Objekte BP_ErhaltungsBereichFlaeche und SO_Gebiet (nur Erhaltungs-Gebiete), über die OGC-API der Stadt (JSON, CORS offen).
+  {id: "erhaltung_bp", label: "Erhaltungsbereich im Bebauungsplan", oaf: ["bp_erhaltungsbereichflaeche", "so_gebiet"], buffer: 0,
+   hit: "Der Bebauungsplan legt hier einen Erhaltungsbereich fest (§ 172 BauGB): Abriss, Umbau, Nutzungsänderung und Neubau brauchen eine besondere Genehmigung. Das ergänzt die städtebauliche Erhaltungsverordnung.",
+   none: "Kein Erhaltungsbereich im Bebauungsplan.", src: "Erhaltungsbereiche aus Bebauungsplänen (XPlanung-Daten Hamburg, OGC API), Datenlizenz Deutschland 2.0"},
   {id: "soziale", label: "Soziale Erhaltungsverordnung", url: "https://geodienste.hamburg.de/HH_WFS_SozErhVO", type: "de.hh.up:sozerhvo_inkraft", buffer: 0, nameAttrs: ["gebietsname"],
    hit: "Das Grundstück liegt in einem Gebiet mit Sozialer Erhaltungsverordnung (Milieuschutz): Abriss, Umbau, Modernisierung und Nutzungsänderung von Wohnraum brauchen eine Genehmigung des Bezirksamts, ebenso die Umwandlung in Eigentumswohnungen.",
    none: "Keine Soziale Erhaltungsverordnung.", src: "Soziale Erhaltungsverordnungen Hamburg (HH_WFS_SozErhVO, in Kraft), Datenlizenz Deutschland 2.0"},
@@ -3297,14 +3306,32 @@ const dmSrc = new ol.source.Vector({format: new ol.format.WFS(), strategy: ol.lo
 dmSrc.on("featuresloaderror", () => diag("Baudenkmale konnten nicht geladen werden"));
 const dmStyle = St({stroke: Sk("#ff3b30", 1.5), fill: Fl("rgba(255,59,48,.42)")});
 const dmLayer = vec(dmSrc, dmStyle, {zIndex: 9, maxResolution: DM_MAXRES, visible: false}); // erst nach der Suche (vorher nicht laden), dann mit Schalter
-let dmOn = true; const dmShow = () => dmLayer.setVisible(dmOn && body.contains("has-result"));
-const map = new ol.Map({target: "map", layers: [bgLayer, boundsLayer, selLayer, dmLayer, plotLayer, bfLayer, measureLayer, markerLayer],
+// Erhaltungsbereiche aus Bebauungsplänen (wie im Planportal: rosa Umrandung), aus der OGC-API der Stadt
+const ehSrc = new ol.source.Vector({strategy: ol.loadingstrategy.bbox, loader: async (ext, res, proj, ok, fail) => {
+  const f = await ladeOaf(["bp_erhaltungsbereichflaeche", "so_gebiet"], ext).catch(() => null);
+  if (!f) { fail(); return; }
+  const neu = f.map(x => { const id = x.props.gmlId || x.props.uuid || x.props.id; if (id && ehSrc.getFeatureById(id)) return null; const o = new ol.Feature({geometry: x.geometry, name: erhaltungsName(x.props)}); if (id) o.setId(id); return o; }).filter(Boolean);
+  ehSrc.addFeatures(neu); ok(neu); bfKeyUpdate();
+}});
+const ehStyle = St({stroke: new ol.style.Stroke({color: "#e0335b", width: 3, lineDash: [8, 5]}), fill: Fl("rgba(224,51,91,.10)")});
+const ehLayer = vec(ehSrc, ehStyle, {zIndex: 8, maxResolution: 6, visible: false});
+let dmOn = true, ehOn = true; const dmShow = () => { dmLayer.setVisible(dmOn && body.contains("has-result")); ehLayer.setVisible(ehOn && body.contains("has-result")); };
+const map = new ol.Map({target: "map", layers: [bgLayer, boundsLayer, selLayer, ehLayer, dmLayer, plotLayer, bfLayer, measureLayer, markerLayer],
   view: new ol.View({projection: UTM, ...CFG.start, maxResolution: 300, minResolution: 0.1}),
   controls: ol.control.defaults.defaults({attributionOptions: {collapsible: true}}).extend([new ol.control.ScaleLine({units: "metric"})])});
 const view = map.getView();
 
 // ---------- Menü, Übersicht und Detailseite ----------
 const isPhone = () => matchMedia("(max-width: 760px)").matches;
+// Handy-Ergebnis: Die schwebende Kopfleiste darf nicht im scrollenden Infoblatt stecken, sonst schneidet iOS Safari sie ab,
+// sobald das Blatt aufgeklappt ist (fester Kopf in einem scrollbaren Element). Dann hängt sie direkt in .app, sonst wie immer in .side.
+const kopfEl = qs("header.kopf");
+function kopfPlatz() {
+  const raus = isPhone() && body.contains("has-result") && !body.contains("detail");
+  if (raus ? kopfEl.parentNode !== side.parentNode : kopfEl.parentNode !== side) raus ? side.before(kopfEl) : side.prepend(kopfEl);
+}
+new MutationObserver(kopfPlatz).observe(document.body, {attributes: true, attributeFilter: ["class"]});
+addEventListener("resize", kopfPlatz);
 function fitPlot(duration = 600) {
   const f = plotSrc.getFeatures()[0]; if (!f) return;
   view.cancelAnimations();
@@ -3333,6 +3360,7 @@ function closeDetail() { vt(() => { body.remove("detail"); side.scrollTop = 0; }
 $("drawer").inert = true;
 on("menuBtn", "click", () => toggleDrawer(true));
 on("dmKey", "click", () => { dmOn = !dmOn; dmShow(); $("dmKey").setAttribute("aria-pressed", dmOn); });
+on("ehKey", "click", () => { ehOn = !ehOn; dmShow(); $("ehKey").setAttribute("aria-pressed", ehOn); });
 on("bfKey", "click", () => {
   const v = !bfLayer.getVisible(); bfLayer.setVisible(v); $("bfKey").setAttribute("aria-pressed", v); map.render(); loadBaufenster();
   if (v && bfSrc.getFeatures().length) { // Baufenster am Grundstück ins Bild holen, falls sie außerhalb des (auf dem Handy kleinen) Ausschnitts liegen
@@ -3361,7 +3389,7 @@ function placeSearch(clear) {
   if (inHead && clear) $("q").value = "";
 }
 addEventListener("resize", () => placeSearch()); placeSearch();
-for (const el of document.querySelectorAll(".side > header :is(h1, .banner)")) el.addEventListener("click", () => { if (body.contains("has-result")) $("homeBtn").click(); });
+for (const el of document.querySelectorAll("header.kopf :is(h1, .banner)")) el.addEventListener("click", () => { if (body.contains("has-result")) $("homeBtn").click(); });
 on("homeBtn", "click", () => {
   clearMeasure(); close3d(); toggleDrawer(false); body.remove("has-result", "detail"); clearMap(); plotArea = null; dmShow(); boundsLayer.changed();
   placeSearch(); queryId++; $("overview").innerHTML = ""; $("ovHinweis").hidden = true; $("results").innerHTML = startResults; $("q").value = ""; curPlace = null; cur = {sum: null, zone: null}; side.scrollTop = 0;
@@ -3550,6 +3578,8 @@ const bfKeyUpdate = () => {
   const k = $("bfKey");
   k.hidden = view.getResolution() > BF_MAXRES; k.setAttribute("aria-pressed", bfLayer.getVisible());
   const d = $("dmKey"); d.hidden = view.getResolution() > DM_MAXRES; d.setAttribute("aria-pressed", dmOn);
+  // nur zeigen, wenn im Ausschnitt ein Erhaltungsbereich liegt
+  const e = $("ehKey"); e.hidden = view.getResolution() > 6 || !ehSrc.getFeaturesInExtent(view.calculateExtent(map.getSize())).length; e.setAttribute("aria-pressed", ehOn);
 };
 boundsSrc.on("featuresloadend", bfKeyUpdate);
 map.on("moveend", () => { bfKeyUpdate(); loadBaufenster(); });
@@ -3646,16 +3676,19 @@ async function ladeBfFlaeche(plot) {
   const list = await Baufenster.load(ol.extent.buffer(plot.geometry.getExtent(), 5)).catch(() => []);
   if (lastPlot !== plot || !list.length) return;
   const ext = plot.geometry.getExtent(), g = teile(plot.geometry);
-  const bf = list.flatMap(b => b.polys.map(p => new ol.geom.Polygon(p))).filter(p => ol.extent.intersects(p.getExtent(), ext));
+  const bfs = list.flatMap(b => { const z = amtZone(b.attrs); return b.polys.map(p => ({p: new ol.geom.Polygon(p), vg: z.vgArt === "mindestens" ? null : z.vg, plan: normKey(b.attrs.Name_des_Bebauungsplanes)})); })
+    .filter(x => ol.extent.intersects(x.p.getExtent(), ext)), bf = bfs.map(x => x.p);
   if (!bf.length) return;
+  const gfJe = new Map(); // je Plan: Summe aus Fläche × Vollgeschosse der einzelnen Baufenster (Rasterpunkte)
   const A = g.reduce((s, p) => s + p.getArea(), 0), step = Math.max(0.25, Math.sqrt(A / 60000));
   let n = 0, nBf = 0;
   for (let x = ext[0] + step / 2; x < ext[2]; x += step) for (let y = ext[1] + step / 2; y < ext[3]; y += step) {
     const c = [x, y]; if (!g.some(p => p.intersectsCoordinate(c))) continue;
-    n++; if (bf.some(p => p.intersectsCoordinate(c))) nBf++;
+    n++; const t = bfs.find(x => x.p.intersectsCoordinate(c)); if (!t) continue;
+    nBf++; const v = gfJe.get(t.plan) || {s: 0, ok: true}; if (t.vg > 0) v.s += t.vg; else v.ok = false; gfJe.set(t.plan, v);
   }
   if (!n) return;
-  cur.bf = {flaeche: Math.round(nBf * A / n), fuer: Math.round(plot.area || A)};
+  cur.bf = {flaeche: Math.round(nBf * A / n), fuer: Math.round(plot.area || A), gfJe: new Map([...gfJe].filter(([, v]) => v.ok).map(([k, v]) => [k, Math.round(v.s * A / n)]))};
   updateCalc();
 }
 async function ladeAmtlich(main, valid, plot) {
@@ -3676,7 +3709,15 @@ async function ladeAmtlich(main, valid, plot) {
     const drin = inner.some(c => mp.intersectsCoordinate(c));
     const ecken = polys.reduce((s, p) => s + p.getCoordinates()[0].filter(c => g.some(q => q.intersectsCoordinate(c))).length, 0)
       + g.reduce((s, q) => s + q.getCoordinates()[0].filter(c => mp.intersectsCoordinate(c)).length, 0);
-    if (drin || ecken) treffer.push({z: amtZone(b.attrs), rang: (drin ? 1000 : 0) + ecken, plan: b.attrs.Name_des_Bebauungsplanes});
+    if (drin || ecken) treffer.push({z: amtZone(b.attrs), rang: (drin ? 1000 : 0) + ecken, plan: b.attrs.Name_des_Bebauungsplanes, mp});
+  }
+  // Fläche jedes Baufensters auf dem Grundstück (Punktraster); für die Geschoss-Spanne zählen nur Baufenster mit mindestens 10 m² darauf
+  if (treffer.length > 1) {
+    const ext = plot.geometry.getExtent(), A = g.reduce((s, p) => s + p.getArea(), 0), st = Math.max(0.25, Math.sqrt(A / 20000));
+    for (let x = ext[0] + st / 2; x < ext[2]; x += st) for (let y = ext[1] + st / 2; y < ext[3]; y += st) {
+      const c = [x, y]; if (!g.some(p => p.intersectsCoordinate(c))) continue;
+      for (const t of treffer) if (t.mp.intersectsCoordinate(c)) t.qm = (t.qm || 0) + st * st;
+    }
   }
   // Baugebietsflächen: Plan des Ergebnisses zuerst, dann der neueste
   const mk = normKey(planName(main.props));
@@ -3689,7 +3730,12 @@ async function ladeAmtlich(main, valid, plot) {
     const neu = {...z}; for (const k of ["art", "grz", "gfz", "bauweise", "wohnungen", "staffel"]) if ((neu[k] == null || neu[k] === "") && f[k] != null && f[k] !== "") neu[k] = f[k];
     if (neu.vg == null && f.vg != null) { neu.vg = f.vg; neu.vgArt = f.vgArt; } return neu; };
   const zonen = treffer.length ? [...new Map(treffer.map(t => [sig(t.z), ergaenze({...t.z, plan: t.plan})])).values()] : [...new Map(fl.map(z => [sig(z), z])).values()];
-  const z = zonen[0];
+  const z = {...zonen[0]};
+  // Mehrere Baufenster mit unterschiedlicher Geschosszahl auf dem Grundstück: Spanne zeigen („1 bis 5“)
+  if (treffer.length) {
+    const vgs = treffer.filter(t => normKey(t.plan) === normKey(z.plan) && t.z.vg != null && (treffer.length === 1 || t.qm >= 10)).map(t => t.z.vg);
+    if (vgs.length > 1 && Math.min(...vgs) !== Math.max(...vgs)) { z.vgVon = Math.min(...vgs); z.vgBis = Math.max(...vgs); }
+  }
   if (cur.sum) { // Plan mit Kurzfassung: amtliche Werte des Baufensters auf dem Grundstück ergänzen bzw. ohne erkannte Lage gleich zeigen
     cur.amt = z;
     const passt = cur.sum.zones.filter(x => x.vg === z.vg && (!z.art || !x.art || x.art[0] === z.art[0]) && (z.grz == null || x.grz == null || x.grz === z.grz) && (z.gfz == null || x.gfz == null || x.gfz === z.gfz));
@@ -3712,7 +3758,7 @@ async function ladeAmtlich(main, valid, plot) {
   if (kf) {
     kf.innerHTML = `<h2>${icon(TITLE_ICO["Amtliche Werte der Stadt"])}${z.ortslesen ? "Werte aus dem Originalplan" : "Amtliche Werte der Stadt"}</h2>` + `<div class="big">${tiles.map(t => tile(t)).join("")}</div>
       ${z.zusatz ? `<p class="hint">${esc(z.zusatz)}</p>` : ""}
-      ${zonen.length > 1 ? (z.flaeche ? `<p class="hint">An dieser Stelle gelten mehrere Pläne mit unterschiedlichen Werten. Gezeigt sind die Werte von ${esc(planTitle(z.plan) || z.plan)}.</p>` : `<p class="hint">Auf Ihrem Grundstück liegen ${zonen.length} Baufenster mit unterschiedlichen Werten. Gezeigt sind die Werte des Baufensters, das am meisten Fläche auf dem Grundstück hat.</p>`) : ""}
+      ${zonen.length > 1 ? (z.flaeche ? `<p class="hint">An dieser Stelle gelten mehrere Pläne mit unterschiedlichen Werten. Gezeigt sind die Werte von ${esc(planTitle(z.plan) || z.plan)}.</p>` : `<p class="hint">Auf Ihrem Grundstück liegen ${zonen.length} Baufenster mit unterschiedlichen Werten.${z.vgBis != null ? ` Erlaubt sind je nach Baufenster ${z.vgVon} bis ${z.vgBis} Vollgeschosse (in der Karte an jedem Baufenster beschriftet).` : ""} Die übrigen Werte gehören zum Baufenster, das am meisten Fläche auf dem Grundstück hat.</p>`) : ""}
       ${z.texte.length ? `<dl class="rules">${z.texte.map(x => `<dt>${esc(x.nr)}</dt><dd>${esc(x.t)}</dd>`).join("")}</dl>` : ""}
       ${z.ortslesen ? `<p class="legal">Quelle: Originalplan der Freien und Hansestadt Hamburg. Die Beschriftung wurde automatisch mit KI abgelesen, zweimal unabhängig; gezeigt wird sie nur, wenn beide Lesungen gleich sind. Verbindlich ist nur der Originalplan.</p>${linkBtns(main)}` : `<p class="legal">Quelle: amtliche Plandaten (XPlanung) der Freien und Hansestadt Hamburg ${z.flaeche ? "für die Baufläche, in der Ihr Grundstück liegt" : "für das Baufenster auf Ihrem Grundstück"}${z.datum ? `, Plan vom ${esc(z.datum)}` : ""}. Eine Kurzfassung des ganzen Plans gibt es noch nicht. Verbindlich ist nur der Originalplan.</p>${linkBtns(main)}`}`;
   }
@@ -3818,7 +3864,8 @@ function renderOverview(main, sum, placeName) {
       <h2 class="ov-name" id="ovName">${esc(adr || name).replace(/(Baustufen|Teilbebauungs|Durchführungs|Bebauungs)(plan)/, "$1&shy;$2")}</h2>
       ${adr ? `<span class="ov-planname">${esc(planZeile)}</span>` : ""}
       <span class="ov-peek" id="ovPeek"></span></div>
-    ${typeof CHECKS === "undefined" ? "" : `<button type="button" class="ov-box ov-row" data-go="denkmal"><span class="ov-label">Denkmalschutz</span><b class="ov-val">wird geprüft …</b><span class="ov-more">›</span></button>`}
+    ${typeof CHECKS === "undefined" ? "" : `<button type="button" class="ov-box ov-row" data-go="denkmal"><span class="ov-label">Denkmalschutz</span><b class="ov-val">wird geprüft …</b><span class="ov-more">›</span></button>
+      <button type="button" class="ov-box ov-row" data-go="erhaltung"><span class="ov-label">Erhaltungsgebiet<small>Verordnung oder Bebauungsplan</small></span><b class="ov-val">wird geprüft …</b><span class="ov-more">›</span></button>`}
     <button type="button" class="ov-build" data-go="calc" id="ovBuild"></button>
     <button type="button" class="ov-box ov-row ov-pro" data-pro="start"><span class="ov-label">${LOCK}Vollständiger Bericht<small>Alle Werte, Originalplan, 3D-Ansicht, als PDF</small></span><span class="ov-more">›</span></button>`;
   cur.hasPlan = !!main;
@@ -3884,6 +3931,11 @@ function ovZone() {
   renderErkl();
 }
 function ovSet(id, cls) {
+  if (id === "erhaltung" || id === "erhaltung_bp") { // eine Zeile für beide Quellen: Ja, wenn eine trifft
+    (cur.erh ||= {})[id] = cls; const v = Object.values(cur.erh);
+    if (v.length < 2 && !v.includes("hit")) return;
+    cls = v.includes("hit") ? "hit" : v.includes("unk") ? "unk" : "ok"; id = "erhaltung";
+  }
   const b = qs(`#overview [data-go="${id}"]`); if (!b) return;
   b.classList.remove("ok", "hit", "unk"); b.classList.add(cls); b.querySelector(".ov-val").textContent = {hit: "Ja", ok: "Nein", unk: "Unbekannt"}[cls];
   if (id === "denkmal") { cur.dm = cls; renderPeek(); }
@@ -3970,14 +4022,14 @@ function pdfLinks(p) {
   out.forEach(l => cnt[l.label] = (cnt[l.label] || 0) + 1);
   return out.map(l => ({...l, label: cnt[l.label] > 1 ? `${l.label} ${n[l.label] = (n[l.label] || 0) + 1}` : l.label}));
 }
-const vgText = z => z.vg == null ? "–" : {"höchstens": `höchstens ${z.vg}`, "mindestens": `mindestens ${z.vg}`, "unbekannt": String(z.vg)}[z.vgArt] || `genau ${z.vg}`;
+const vgText = z => z.vgBis != null ? `${z.vgVon} bis ${z.vgBis}` : z.vg == null ? "–" : {"höchstens": `höchstens ${z.vg}`, "mindestens": `mindestens ${z.vg}`, "unbekannt": String(z.vg)}[z.vgArt] || `genau ${z.vg}`;
 function zoneMass(sum, z) { // Plan-Wert oder Standardwert nach BauNVO
   if (!z) return null;
   if (!sum) return {grz: z.grz ?? null, gfz: z.gfz ?? null, fromDefault: false, vg: z.vg, vgArt: z.vgArt};
   const d = (z.art === "WR" || z.art === "WA") ? sum.grzDefaults?.[z.vg] : null;
   return {grz: z.grz ?? d?.grz ?? null, gfz: z.gfz ?? d?.gfz ?? null, fromDefault: z.grz == null && !!d, vg: z.vg, vgArt: z.vgArt};
 }
-const vgL = z => z && +z.vg === 1 && z.vgArt !== "mindestens" ? "Vollgeschoss" : "Vollgeschosse";
+const vgL = z => z && z.vgBis == null && +z.vg === 1 && z.vgArt !== "mindestens" ? "Vollgeschoss" : "Vollgeschosse";
 const artTile = (art, n) => { const name = (n?.split(":")[0] || "").replace(/ \(.*\)$/, ""); return name ? [name, "Nutzung (" + art + ")"] : [art, "Nutzung"]; };
 const tile = ([b, s], h = esc) => `<span><b>${h(b)}</b><span>${esc(s)}</span></span>`; // span: steht auch im Knopf der Übersicht
 // Alle Bereiche eines Plans auf einen Blick (vor allem für den Bericht, wenn die Lage nicht automatisch erkannt wurde)
@@ -4404,13 +4456,16 @@ function updateCalc() {
   }
   // ohne GFZ: Grundfläche je Geschoss × Zahl der Vollgeschosse; feste Grundfläche aus dem Plan begrenzt auch die Geschossfläche (nicht bei „mindestens“)
   const vgMax = zm?.vgArt === "mindestens" ? null : vgZ, gfFest = z?.gr ? Math.min(z.gr, bfA || z.gr) : null, gfBasis = gfFest || bfA;
-  const gfGfz = a && gfz ? a * gfz : null, gfBf = !!(gfBasis && vgMax && (!gfGfz || gfBasis * vgMax < gfGfz));
-  if (gfGfz || gfBf) tiles.push([fmt(gfBf ? gfBasis * vgMax : gfGfz) + " m²", gfBf && !gfFest ? "Wohn-/Geschossfläche insgesamt (Baufenster)" : "Wohn-/Geschossfläche insgesamt"]);
+  // Baufenster mit unterschiedlicher Geschosszahl: jedes Baufenster mit seinen eigenen Vollgeschossen (statt einer Zahl für alle)
+  const gfSpanne = z?.vgBis != null && bfA && !gfFest ? cur.bf.gfJe?.get(normKey(z.plan)) ?? null : null, spanneOffen = z?.vgBis != null && !gfSpanne && !gfFest;
+  const gfGfz = a && gfz ? a * gfz : null, gfBfWert = gfSpanne || (gfBasis && vgMax && !spanneOffen ? gfBasis * vgMax : null), gfBf = !!(gfBfWert && (!gfGfz || gfBfWert < gfGfz));
+  if (gfGfz || gfBf) tiles.push([fmt(gfBf ? gfBfWert : gfGfz) + " m²", gfBf && !gfFest ? "Wohn-/Geschossfläche insgesamt (Baufenster)" : "Wohn-/Geschossfläche insgesamt"]);
   if (z?.hoehe) tiles.push([z.hoehe, "Höhe laut Plan"]);
   out.innerHTML = tiles.map(t => tile(t)).join("");
   renderOvBuild(tiles);
   $("calcNote").textContent = !a && !z?.gr ? "Geben Sie die Grundstücksfläche ein oder umfahren Sie das Grundstück in der Karte."
     : gfFest && gfBf && !grBf ? `Überschlag. Die Grundfläche fürs Haus ist im Plan fest auf ${fmt(z.gr)} m² begrenzt${bfA && bfA < z.gr ? `, das Baufenster ist nur ${fmt(bfA)} m² groß` : ""}. Die Geschossfläche ergibt sich aus Grundfläche mal ${vgMax === 1 ? "einem Vollgeschoss" : vgMax + " Vollgeschossen"}. Das Haus muss im Baufenster stehen, und Abstände zum Nachbarn müssen eingehalten werden.`
+    : gfSpanne && gfBf ? `Überschlag. Auf dem Grundstück liegen Baufenster mit ${z.vgVon} bis ${z.vgBis} Vollgeschossen. Die Geschossfläche ist für jedes Baufenster einzeln gerechnet: seine Fläche mal seine Vollgeschosse. Das Haus muss in den Baufenstern stehen, und Abstände zum Nachbarn müssen eingehalten werden.`
     : grBf || gfBf ? `Überschlag. Das Baufenster auf dem Grundstück ist ${grz || gfz ? "nur " : ""}${fmt(bfA)} m² groß. Das Haus muss darin stehen. ${grz || gfz ? `Deshalb ist ${grBf && gfBf ? "die Fläche" : grBf ? "die Grundfläche" : "die Geschossfläche"} kleiner als nach ${grBf && gfBf ? "GRZ und GFZ" : grBf ? "GRZ" : "GFZ"}.` : "GRZ und GFZ liegen nicht vor, deshalb rechnet die App mit dem Baufenster."} Abstände zum Nachbarn müssen eingehalten werden.`
     : grz || gfz || z?.gr ? "Überschlag. Das Haus muss außerdem im Baufenster liegen, und Abstände zum Nachbarn müssen eingehalten werden."
     : cur.sum && !z ? "Wählen Sie oben die Lage Ihres Grundstücks, dann rechnet die App." : "Für diesen Ort liegen GRZ und GFZ noch nicht vor.";
@@ -4447,7 +4502,7 @@ function strassenTipp(filter, list) {
 // Absolut in Seitenkoordinaten statt fixed: iOS schiebt beim Öffnen der Tastatur Seite und Ansicht, fixe Elemente landeten dann über dem Suchfeld.
 function placeRecent() {
   const box = $("recent"), vv = visualViewport, x = scrollX, y = scrollY;
-  const head = isPhone() && body.contains("has-result"), r = (head ? qs(".side > header") : $("searchForm")).getBoundingClientRect();
+  const head = isPhone() && body.contains("has-result"), r = (head ? qs("header.kopf") : $("searchForm")).getBoundingClientRect();
   const top = head ? r.bottom : r.bottom + 14, sichtUnten = vv ? vv.offsetTop + vv.height : innerHeight;
   Object.assign(box.style, {top: top + y + "px", left: r.left + x + "px", width: r.width + "px", maxHeight: Math.max(150, Math.min(innerHeight * .6, sichtUnten - top - 12)) + "px"});
 }
@@ -4510,22 +4565,40 @@ function checkFetch(coord, plot) {
   if (typeof CHECKS === "undefined" || (chk.coord === coord && chk.plot === plot)) return chk;
   const ty = plot?.geometry?.getType?.(), pg = ty === "Polygon" ? plot.geometry : ty === "MultiPolygon" ? plot.geometry.getPolygon(0) : null;
   const base = pg ? pg.getExtent() : [coord[0] - 1, coord[1] - 1, coord[0] + 1, coord[1] + 1], req = {};
-  for (const k of CHECKS) { const key = k.url + " " + k.type; req[key] = Math.max(req[key] ?? 0, k.buffer || 0); }
+  for (const k of CHECKS) { if (k.oaf) continue; const key = k.url + " " + k.type; req[key] = Math.max(req[key] ?? 0, k.buffer || 0); }
   for (const key in req) { const [u, t] = key.split(" "); req[key] = getText(wfsUrlBbox(u, t, ol.extent.buffer(base, req[key]), 50), "Prüfung " + t); }
+  for (const k of CHECKS) if (k.oaf) req[chkKey(k)] = ladeOaf(k.oaf, ol.extent.buffer(base, k.buffer || 0));
   return (chk = {coord, plot, pg, base, req});
+}
+const chkKey = k => k.oaf ? "oaf " + k.oaf.join(",") : k.url + " " + k.type;
+// XPlanung-Objekte aus der OGC-API der Stadt (GeoJSON in EPSG:25832); null = Dienst nicht erreichbar
+async function ladeOaf(colls, ext) {
+  const crs = "http://www.opengis.net/def/crs/EPSG/0/25832", gj = new ol.format.GeoJSON();
+  const res = await Promise.all(colls.map(c => fetch(CFG.xplanApi + c + "/items?" + new URLSearchParams({f: "json", limit: 100, bbox: ext.map(v => v.toFixed(1)).join(","), "bbox-crs": crs, crs}), {signal: AbortSignal.timeout(9000)})
+    .then(r => r.ok ? r.json() : null).catch(() => null)));
+  if (res.every(j => !j)) return null;
+  return res.flatMap((j, i) => (j?.features || []).filter(f => f.geometry).map(f => ({props: {...f.properties, _coll: colls[i]}, geometry: gj.readGeometry(f.geometry)})))
+    .filter(f => erhaltungsFeature(f.props));
+}
+// SO_Gebiet enthält auch Sanierungs- und andere Gebiete: nur Erhaltungs-Gebiete zählen
+const erhaltungsFeature = p => p._coll !== "so_gebiet" || Object.entries(p).some(([k, v]) => !/^(text|refTextInhalt|refBegruendungInhalt|xpPlanName)$/.test(k) && /erhalt/i.test(String(v)));
+function erhaltungsName(p) {
+  const alle = Object.entries(p).filter(([k]) => !/^(text|refTextInhalt|refBegruendungInhalt)$/.test(k)).map(([, v]) => String(v)).join(" ");
+  const grund = /Gestalt/i.test(alle) ? "Erhalt der städtebaulichen Eigenart" : /Wohnbev/i.test(alle) ? "Erhalt der Wohnbevölkerung" : /Umstruk/i.test(alle) ? "bei Umstrukturierung" : "";
+  return [p.xpPlanName && planTitle(p.xpPlanName), grund].filter(Boolean).join(": ");
 }
 async function runChecks(coord, plot, id) {
   const {pg, base, req} = checkFetch(coord, plot);
   await Promise.all(CHECKS.map(async k => {
     const buf = k.buffer || 0, ext = ol.extent.buffer(base, buf);
-    const t = await req[k.url + " " + k.type];
+    const t = await req[chkKey(k)];
     const el = qs(`#checksList li[data-id="${CSS.escape(k.id)}"]`);
     if (!el || id !== queryId) return;
     const set = (cls, html) => { el.className = cls; el.innerHTML = `<b>${esc(k.label)}</b>: ${html}`; ovSet(k.id, cls); };
     if (t == null) return set("unk", `<span class="hint">Dienst nicht erreichbar, bitte selbst beim Bezirksamt erfragen.</span>`);
-    const hits = readGml(t).filter(f => buf > 0 ? !f.geometry || f.geometry.intersectsExtent(ext) : touches(f.geometry, pg, ext));
+    const hits = (k.oaf ? t : readGml(t)).filter(f => buf > 0 ? !f.geometry || f.geometry.intersectsExtent(ext) : touches(f.geometry, pg, ext));
     if (!hits.length) return set("ok", esc(k.none));
-    const names = [...new Set(hits.map(f => (k.nameAttrs || []).map(a => f.props[a]).find(Boolean)).filter(Boolean).map(shortName))].slice(0, 3);
+    const names = [...new Set(hits.map(f => k.oaf ? erhaltungsName(f.props) : (k.nameAttrs || []).map(a => f.props[a]).find(Boolean)).filter(Boolean).map(shortName))].slice(0, 3);
     set("hit", esc(k.hit) + (names.length ? ` <span class="hint">(${esc(names.join(", "))})</span>` : ""));
   }));
   // Zusammenfassung: Treffer oben, unauffällige Prüfungen eingeklappt
@@ -4642,7 +4715,7 @@ function mapImageHi() {
   const W = 960, H = 320, pr = 3, el = Object.assign(document.createElement("div"), {className: "mapshot"});
   el.style.cssText = `position:fixed;left:-${W + 2000}px;top:0;width:${W}px;height:${H}px;pointer-events:none`; document.body.append(el);
   const twin = l => l instanceof ol.layer.Tile ? new ol.layer.Tile({source: l.getSource()}) : vec(l.getSource(), l.getStyle(), {zIndex: l.getZIndex(), maxResolution: l.getMaxResolution()});
-  const m = new ol.Map({target: el, pixelRatio: pr, controls: [], interactions: [], layers: [bgLayer, boundsLayer, selLayer, dmLayer, plotLayer, bfLayer].map(twin),
+  const m = new ol.Map({target: el, pixelRatio: pr, controls: [], interactions: [], layers: [bgLayer, boundsLayer, selLayer, ehLayer, dmLayer, plotLayer, bfLayer].map(twin),
     view: new ol.View({projection: UTM, minResolution: 0.05, maxResolution: 300})});
   const e = g.getExtent(), pad = Math.max(ol.extent.getWidth(e), ol.extent.getHeight(e)) * 0.45 + 12;
   m.getView().fit(ol.extent.buffer(e, pad), {size: [W, H]});
@@ -4686,11 +4759,11 @@ function remember(kauf) { const k = keyOf(); if (!k) return; try { const o = kep
 // Deckblatt füllen; läuft vor jedem Druck des bezahlten Berichts (auch über das Browser-Menü)
 function prepareReport() {
   const nr = rep.nr ||= "MP-" + Date.now().toString(36).toUpperCase().slice(-6), date = new Date().toLocaleDateString("de-DE");
-  const dm = qs('#overview [data-go="denkmal"] .ov-val')?.textContent || "nicht geprüft";
+  const dm = qs('#overview [data-go="denkmal"] .ov-val')?.textContent || "nicht geprüft", erh = qs('#overview [data-go="erhaltung"] .ov-val')?.textContent || "nicht geprüft";
   const tiles = [...document.querySelectorAll("#ovBuild .big > span")].map(t => `<span><b>${esc(t.querySelector("b")?.textContent || "")}</b><span>${esc(t.querySelector(":scope > span")?.textContent || "")}</span></span>`).join("");
   const img = rep.img || mapImage(), row = (k, v) => v ? `<tr><th>${esc(k)}</th><td>${v}</td></tr>` : "";
   $("repCover").innerHTML = `<p class="rep-brand"><svg viewBox="0 0 215 213" aria-hidden="true"><path d="M0 68 117 0v73L70 100v113H0ZM135 118l80-46v141h-80Z" fill="#15202b"/></svg><span><b>MoinPlan</b><small>Baurecht Hamburg</small></span></p><h1>Grundstücksbericht</h1><p class="rep-sub">Nr. ${nr} · erstellt am ${date}</p>
-    <table>${row("Ort", esc(rep.place || ""))}${row("Flurstück", esc(rep.flst || ""))}${row("Grundstücksfläche", rep.area ? fmt(rep.area) + " m²" : "")}${row("Geltender Plan", esc(rep.plan || ""))}${row("Stand", esc(rep.status || ""))}${row("Denkmalschutz", esc(dm))}
+    <table>${row("Ort", esc(rep.place || ""))}${row("Flurstück", esc(rep.flst || ""))}${row("Grundstücksfläche", rep.area ? fmt(rep.area) + " m²" : "")}${row("Geltender Plan", esc(rep.plan || ""))}${row("Stand", esc(rep.status || ""))}${row("Denkmalschutz", esc(dm))}${row("Erhaltungsgebiet", esc(erh))}
       ${rep.links?.length ? `<tr><td colspan="2" class="rep-links"><b>Originalpläne</b>${rep.links.map(l => `<a href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}</td></tr>` : ""}</table>
     ${tiles ? `<h2>Was darf ich bauen?</h2><div class="big">${tiles}</div>` : ""}
     ${img ? `<h2>Lage</h2><img src="${img}" alt="Kartenausschnitt">` : ""}
