@@ -3607,13 +3607,14 @@ function flaecheZone(p) {
 async function ladeFlaechen(plot, namen) {
   const g = teile(plot.geometry);
   const pts = g.map(p => p.getInteriorPoint().getCoordinates().slice(0, 2)), crs = "http://www.opengis.net/def/crs/EPSG/0/25832";
-  const ext = ol.extent.buffer(ol.extent.boundingExtent(pts), 1);
+  const ext = plot.geometry.getExtent(); // ganzes Grundstück: auch Flächen, die nur einen Teil davon abdecken
   const u = CFG.xplanApi + "bp_baugebietsteilflaeche/items?" + new URLSearchParams({f: "json", limit: 100, bbox: ext.map(v => v.toFixed(1)).join(","), "bbox-crs": crs, crs});
   const j = await fetch(u, {signal: AbortSignal.timeout(8000)}).then(r => r.ok ? r.json() : null).catch(() => null);
   if (!j?.features) return [];
   const gj = new ol.format.GeoJSON();
   return j.features.filter(f => f.geometry && namen.has(normKey(f.properties?.xpPlanName)))
-    .map(f => ({p: f.properties, geom: gj.readGeometry(f.geometry)})).filter(x => pts.some(c => x.geom.intersectsCoordinate(c))).map(x => flaecheZone(x.p))
+    .map(f => ({p: f.properties, geom: gj.readGeometry(f.geometry)})).filter(x => ol.extent.intersects(x.geom.getExtent(), ext))
+    .map(x => ({...flaecheZone(x.p), _geom: x.geom, _innen: pts.some(c => x.geom.intersectsCoordinate(c))}))
     .filter(z => z.art || z.vg != null || z.grz != null || z.gfz != null);
 }
 // Am Ort abgelesene Beschriftungen aus dem Originalplan (zwei unabhängige Lesungen, nur übereinstimmende; Nov. 2026).
@@ -3715,19 +3716,24 @@ async function ladeAmtlich(main, valid, plot) {
       + g.reduce((s, q) => s + q.getCoordinates()[0].filter(c => mp.intersectsCoordinate(c)).length, 0);
     if (drin || ecken) treffer.push({z: amtZone(b.attrs), rang: (drin ? 1000 : 0) + ecken, plan: b.attrs.Name_des_Bebauungsplanes, mp});
   }
-  // Fläche jedes Baufensters auf dem Grundstück (Punktraster); für die Geschoss-Spanne zählen nur Baufenster mit mindestens 10 m² darauf
-  if (treffer.length > 1) {
+  // Fläche jedes Baufensters und jeder Baugebietsfläche auf dem Grundstück (Punktraster)
+  const flG = fl.filter(f => f._geom);
+  if (treffer.length > 1 || flG.length) {
     const ext = plot.geometry.getExtent(), A = g.reduce((s, p) => s + p.getArea(), 0), st = Math.max(0.25, Math.sqrt(A / 20000));
     for (let x = ext[0] + st / 2; x < ext[2]; x += st) for (let y = ext[1] + st / 2; y < ext[3]; y += st) {
       const c = [x, y]; if (!g.some(p => p.intersectsCoordinate(c))) continue;
       for (const t of treffer) if (t.mp.intersectsCoordinate(c)) t.qm = (t.qm || 0) + st * st;
+      for (const f of flG) if (f._geom.intersectsCoordinate(c)) f.qm = (f.qm || 0) + st * st;
     }
   }
+  // Baugebietsflächen, die das Grundstück nur am Rand streifen (unter 10 m²), zählen nicht
+  fl = fl.filter(f => !f._geom || f._innen || f.qm >= 10);
+  if (treffer.length > 1) treffer.sort((a, b) => (b.qm || 0) - (a.qm || 0)); // größtes Baufenster auf dem Grundstück zuerst
   // Baugebietsflächen: Plan des Ergebnisses zuerst, dann der neueste
   const mk = normKey(planName(main.props));
-  fl.sort((a, b) => (normKey(b.plan) === mk) - (normKey(a.plan) === mk) || (b.jahr || 0) - (a.jahr || 0));
+  fl.sort((a, b) => (normKey(b.plan) === mk) - (normKey(a.plan) === mk) || (b.jahr || 0) - (a.jahr || 0) || (b.qm || 0) - (a.qm || 0));
   if (!treffer.length && !fl.length) return;
-  treffer.sort((a, b) => b.rang - a.rang);
+  if (treffer.length < 2) treffer.sort((a, b) => b.rang - a.rang);
   const sig = z => JSON.stringify([z.art, z.vg, z.vgArt, z.grz, z.gfz, z.bauweise, z.hoehe, z.wohnungen]);
   // Baufenster auf dem Grundstück haben Vorrang; fehlende Werte aus der Baugebietsfläche desselben Plans ergänzen
   const ergaenze = z => { const f = fl.find(f => normKey(f.plan) === normKey(z.plan)); if (!f) return z;
@@ -3735,10 +3741,18 @@ async function ladeAmtlich(main, valid, plot) {
     if (neu.vg == null && f.vg != null) { neu.vg = f.vg; neu.vgArt = f.vgArt; } return neu; };
   const zonen = treffer.length ? [...new Map(treffer.map(t => [sig(t.z), ergaenze({...t.z, plan: t.plan})])).values()] : [...new Map(fl.map(z => [sig(z), z])).values()];
   const z = {...zonen[0]};
-  // Mehrere Baufenster mit unterschiedlicher Geschosszahl auf dem Grundstück: Spanne zeigen („1 bis 5“)
-  if (treffer.length) {
-    const vgs = treffer.filter(t => normKey(t.plan) === normKey(z.plan) && t.z.vg != null && (treffer.length === 1 || t.qm >= 10)).map(t => t.z.vg);
-    if (vgs.length > 1 && Math.min(...vgs) !== Math.max(...vgs)) { z.vgVon = Math.min(...vgs); z.vgBis = Math.max(...vgs); }
+  // Mehrere Baufenster oder Baugebietsflächen mit unterschiedlichen Werten auf dem Grundstück: Spanne zeigen („1 bis 5“, „0,4 bis 0,6“),
+  // gerechnet wird mit dem nach Fläche gewichteten Mittel. Gilt für alle Adressen; Teile unter 10 m² zählen nicht.
+  const teileZ = (treffer.length ? treffer.map(t => ({z: ergaenze({...t.z, plan: t.plan}), plan: t.plan, qm: t.qm})) : fl.map(f => ({z: f, plan: f.plan, qm: f.qm})))
+    .filter((t, i, a) => normKey(t.plan) === normKey(z.plan) && (a.length === 1 || t.qm >= 10));
+  if (teileZ.length > 1) {
+    const span = (k, vk, bk) => { const v = teileZ.map(t => t.z[k]).filter(x => x != null); if (v.length > 1 && Math.min(...v) !== Math.max(...v)) { z[vk] = Math.min(...v); z[bk] = Math.max(...v); return true; } };
+    span("vg", "vgVon", "vgBis");
+    const mittel = k => { const m = teileZ.filter(t => t.z[k] != null && t.qm); const q = m.reduce((s, t) => s + t.qm, 0); return q ? Math.round(m.reduce((s, t) => s + t.qm * t.z[k], 0) / q * 100) / 100 : null; };
+    if (span("grz", "grzVon", "grzBis")) z.grzMittel = mittel("grz");
+    if (span("gfz", "gfzVon", "gfzBis")) z.gfzMittel = mittel("gfz");
+    const hs = [...new Set(teileZ.map(t => t.z.hoehe).filter(Boolean))];
+    if (hs.length > 1) { z.hoehe = hs.slice(0, 3).join(" · "); z.hoeheVerschieden = true; }
   }
   if (cur.sum) { // Plan mit Kurzfassung: amtliche Werte des Baufensters auf dem Grundstück ergänzen bzw. ohne erkannte Lage gleich zeigen
     cur.amt = z;
@@ -3755,13 +3769,14 @@ async function ladeAmtlich(main, valid, plot) {
   cur.zone = z;
   const nz = NUTZUNG[z.art], komma = v => String(v).replace(".", ",");
   const tiles = [z.art ? artTile(z.art, nz) : ["", ""], [z.vg != null ? vgText(z) : "", vgL(z)], [z.staffel ? "+ " + z.staffel : "", "Staffelgeschoss"],
-    [z.grz != null ? komma(z.grz) : "", "GRZ (Anteil bebaubar)"], [z.gfz != null ? komma(z.gfz) : "", "GFZ (Geschossfläche)"], [z.bauweise, "Bauweise"],
+    [spanZ(z, "grz", z.grz != null ? komma(z.grz) : ""), "GRZ (Anteil bebaubar)"], [spanZ(z, "gfz", z.gfz != null ? komma(z.gfz) : ""), "GFZ (Geschossfläche)"], [z.bauweise, "Bauweise"],
     [z.hoehe, "Höhe laut Plan"], [z.wohnungen ? String(z.wohnungen) : "", "Wohnungen je Haus max."],
     [z.grBaufenster ? fmt(z.grBaufenster) + " m²" : "", "Grundfläche max. (ganzes Baufenster)"]].filter(([b]) => b);
   const kf = $("kfCard");
   if (kf) {
     kf.innerHTML = `<h2>${icon(TITLE_ICO["Amtliche Werte der Stadt"])}${z.ortslesen ? "Werte aus dem Originalplan" : "Amtliche Werte der Stadt"}</h2>` + `<div class="big">${tiles.map(t => tile(t)).join("")}</div>
       ${z.zusatz ? `<p class="hint">${esc(z.zusatz)}</p>` : ""}
+      ${z.plan && normKey(z.plan) !== normKey(planName(main.props)) ? `<p class="hint">Die Werte stammen aus dem Plan ${esc(planTitle(z.plan) || z.plan)}. Der Plan ${esc(planTitle(planName(main.props)) || planName(main.props))} hat hier keine eigenen Werte in den Daten der Stadt. Meist ändert er nur einzelne Regeln, und die älteren Werte gelten im Übrigen weiter. Was genau, steht in seinem Text.</p>` : ""}
       ${zonen.length > 1 ? (z.flaeche ? `<p class="hint">An dieser Stelle gelten mehrere Pläne mit unterschiedlichen Werten. Gezeigt sind die Werte von ${esc(planTitle(z.plan) || z.plan)}.</p>` : `<p class="hint">Auf Ihrem Grundstück liegen ${zonen.length} Baufenster mit unterschiedlichen Werten.${z.vgBis != null ? ` Erlaubt sind je nach Baufenster ${z.vgVon} bis ${z.vgBis} Vollgeschosse (in der Karte an jedem Baufenster beschriftet).` : ""} Die übrigen Werte gehören zum Baufenster, das am meisten Fläche auf dem Grundstück hat.</p>`) : ""}
       ${z.texte.length ? `<dl class="rules">${z.texte.map(x => `<dt>${esc(x.nr)}</dt><dd>${esc(x.t)}</dd>`).join("")}</dl>` : ""}
       ${z.ortslesen ? `<p class="legal">Quelle: Originalplan der Freien und Hansestadt Hamburg. Die Beschriftung wurde automatisch mit KI abgelesen, zweimal unabhängig; gezeigt wird sie nur, wenn beide Lesungen gleich sind. Verbindlich ist nur der Originalplan.</p>${linkBtns(main)}` : `<p class="legal">Quelle: amtliche Plandaten (XPlanung) der Freien und Hansestadt Hamburg ${z.flaeche ? "für die Baufläche, in der Ihr Grundstück liegt" : "für das Baufenster auf Ihrem Grundstück"}${z.datum ? `, Plan vom ${esc(z.datum)}` : ""}. Eine Kurzfassung des ganzen Plans gibt es noch nicht. Verbindlich ist nur der Originalplan.</p>${linkBtns(main)}`}`;
@@ -3884,7 +3899,7 @@ function renderOvBuild(tiles) {
   const short = {"Grundfläche, die bebaut werden darf": "bebaubare Grundfläche", "Grundfläche, die bebaut werden darf (Baufenster)": "bebaubare Grundfläche (Baufenster)", "Wohn-/Geschossfläche insgesamt (Baufenster)": "Geschossfläche gesamt (Baufenster)", "Grundfläche für das Haus (fest im Plan)": "Grundfläche fürs Haus", "inklusive Garage, Zufahrt, Nebengebäude": "mit Garage und Zufahrt", "Wohn-/Geschossfläche insgesamt": "Geschossfläche gesamt"};
   const [t1, t2] = tiles.slice(0, 2).map(([b, l]) => [b, short[l] || l]); // auf dem Handy nur die ersten zwei: Fläche und Geschosse
   const m = zoneMass(cur.sum, z), k = v => v != null ? String(v).replace(".", ",") + (m.fromDefault ? "*" : "") : "";
-  const t = [t1, ...(z ? [[vgText(z), vgL(z)], [k(m.grz), "GRZ"], [k(m.gfz), "GFZ"]] : []), t2, ...(z ? [[z.bauweise, "Bauweise"], ...(z.art ? [artTile(z.art, n)] : [])] : [])].filter(Boolean)
+  const t = [t1, ...(z ? [[vgText(z), vgL(z)], [spanZ(z, "grz", k(m.grz)), "GRZ"], [spanZ(z, "gfz", k(m.gfz)), "GFZ"]] : []), t2, ...(z ? [[z.bauweise, "Bauweise"], ...(z.art ? [artTile(z.art, n)] : [])] : [])].filter(Boolean)
     .concat(z ? [] : Object.entries(lastMass).map(([k, v]) => [v, MASS[k]])).filter(([b]) => b && b !== "–").slice(0, 6);
   cur.peek = t.slice(0, 2); renderPeek();
   const msg = !cur.hasPlan ? "Hier gilt kein Bebauungsplan. Gebaut werden darf, was sich in die Umgebung einfügt: ähnliche Höhe, Größe und Bauweise wie die Nachbarhäuser."
@@ -4026,6 +4041,7 @@ function pdfLinks(p) {
   out.forEach(l => cnt[l.label] = (cnt[l.label] || 0) + 1);
   return out.map(l => ({...l, label: cnt[l.label] > 1 ? `${l.label} ${n[l.label] = (n[l.label] || 0) + 1}` : l.label}));
 }
+const spanZ = (z, k, v) => z?.[k + "Bis"] != null ? `${String(z[k + "Von"]).replace(".", ",")} bis ${String(z[k + "Bis"]).replace(".", ",")}` : v;
 const vgText = z => z.vgBis != null ? `${z.vgVon} bis ${z.vgBis}` : z.vg == null ? "–" : {"höchstens": `höchstens ${z.vg}`, "mindestens": `mindestens ${z.vg}`, "unbekannt": String(z.vg)}[z.vgArt] || `genau ${z.vg}`;
 function zoneMass(sum, z) { // Plan-Wert oder Standardwert nach BauNVO
   if (!z) return null;
@@ -4049,7 +4065,7 @@ function renderGlance() {
   if (!z) { g.innerHTML = ""; return; }
   const m = zoneMass(cur.sum, z), n = NUTZUNG[z.art], zahl = (v, t) => z.gr && v == null ? [] : [[v != null ? String(v).replace(".", ",") + (m.fromDefault ? "*" : "") : "–", t]];
   const tiles = [z.art ? artTile(z.art, n) : ["", ""], [vgText(z), vgL(z)], [z.bauweise, "Bauweise"], [z.tiefe, "Tiefe Baufenster"], [z.hoehe, "Höhe laut Plan"],
-    [z.gr && fmt(z.gr) + " m²", "Grundfläche max."], [z.dach, "Dach"], [z.wohnungen && String(z.wohnungen), "Wohnungen je Haus max."], ...zahl(m.grz, "GRZ (Anteil bebaubar)"), ...zahl(m.gfz, "GFZ (Geschossfläche)")];
+    [z.gr && fmt(z.gr) + " m²", "Grundfläche max."], [z.dach, "Dach"], [z.wohnungen && String(z.wohnungen), "Wohnungen je Haus max."], ...(z.grzBis != null ? [[spanZ(z, "grz"), "GRZ (Anteil bebaubar)"]] : zahl(m.grz, "GRZ (Anteil bebaubar)")), ...(z.gfzBis != null ? [[spanZ(z, "gfz"), "GFZ (Geschossfläche)"]] : zahl(m.gfz, "GFZ (Geschossfläche)"))];
   const shy = t => esc(t).replace(/([a-zäöüß]{4})(häuser|geschosse|bauweise|gebiet)/gi, "$1&shy;$2");
   g.innerHTML = `<div class="big">${tiles.filter(([b]) => b && b !== "–").map(t => tile(t, shy)).join("")}</div>
     <ul class="facts">${[n && ["Nutzung", n.split(": ").slice(1).join(": ") || n], z.extra && ["Besonderheit", z.extra], z.gruen && ["Begrünung", z.gruen],
@@ -4082,7 +4098,10 @@ async function queryPlot(coord) {
   const get = svc => svc && getText(wfsUrl(svc.url, svc.type, coord), "Flurstücke");
   let t = await get(alkisSvc || CFG.alkis); // erst den bekannten Dienst, nur bei Fehler neu suchen
   if (t == null && !alkisSvc) t = await get(await findAlkis());
-  const f = t && readGml(t)[0];
+  // Im Suchkasten (±1 m) liegen oft zwei Flurstücke, z. B. Grundstück und Straße; die Reihenfolge vom Dienst ist zufällig.
+  // Darum das Flurstück nehmen, das den Punkt enthält, sonst das nächstgelegene.
+  const abst = g => !g ? Infinity : g.intersectsCoordinate(coord) ? 0 : (q => Math.hypot(q[0] - coord[0], q[1] - coord[1]))(g.getClosestPoint(coord));
+  const f = t && readGml(t).sort((a, b) => abst(a.geometry) - abst(b.geometry))[0];
   if (!f) return null;
   const k = Object.keys(f.props).find(k => /^(amtlflsfl|amtlicheflaeche|flaeche)$/i.test(k)); // amtliche Fläche bevorzugen
   const amtl = k ? parseFloat(String(f.props[k]).replace(",", ".")) : NaN;
@@ -4446,7 +4465,7 @@ function setPlotArea(a) { plotArea = a; const el = $("plotArea"); if (el) el.val
 function updateCalc() {
   const out = $("calcOut"); if (!out) return;
   const a = plotArea = num($("plotArea").value), z = cur.zone, zm = zoneMass(cur.sum, z);
-  const grz = zm ? zm.grz : num(lastMass.grz ?? lastMass.grzmax), gfz = zm ? zm.gfz : num(lastMass.gfz ?? lastMass.gfzmax);
+  const grz = zm ? z.grzMittel ?? zm.grz : num(lastMass.grz ?? lastMass.grzmax), gfz = zm ? z.gfzMittel ?? zm.gfz : num(lastMass.gfz ?? lastMass.gfzmax);
   const tiles = [];
   // Überschreitung für Garagen, Zufahrten, Nebenanlagen (§ 19 Abs. 4 BauNVO ab 1990: 50 %, höchstens GRZ 0,8)
   const ueber = z?.grUeber ?? (/(19[9]\d|20\d\d)/.test(cur.sum?.recht || "") || z?.jahr >= 1990 ? 0.5 : null);
@@ -4473,6 +4492,8 @@ function updateCalc() {
     : grBf || gfBf ? `Überschlag. Das Baufenster auf dem Grundstück ist ${grz || gfz ? "nur " : ""}${fmt(bfA)} m² groß. Das Haus muss darin stehen. ${grz || gfz ? `Deshalb ist ${grBf && gfBf ? "die Fläche" : grBf ? "die Grundfläche" : "die Geschossfläche"} kleiner als nach ${grBf && gfBf ? "GRZ und GFZ" : grBf ? "GRZ" : "GFZ"}.` : "GRZ und GFZ liegen nicht vor, deshalb rechnet die App mit dem Baufenster."} Abstände zum Nachbarn müssen eingehalten werden.`
     : grz || gfz || z?.gr ? "Überschlag. Das Haus muss außerdem im Baufenster liegen, und Abstände zum Nachbarn müssen eingehalten werden."
     : cur.sum && !z ? "Wählen Sie oben die Lage Ihres Grundstücks, dann rechnet die App." : "Für diesen Ort liegen GRZ und GFZ noch nicht vor.";
+  const gemittelt = [z?.grzMittel != null && grz === z.grzMittel && "GRZ", z?.gfzMittel != null && gfz === z.gfzMittel && "GFZ"].filter(Boolean);
+  if (gemittelt.length && a) $("calcNote").textContent += ` ${gemittelt.join(" und ")} ${gemittelt.length > 1 ? "sind" : "ist"} auf dem Grundstück unterschiedlich. Gerechnet ist mit dem Mittel nach Fläche (${gemittelt.map(k => k + " " + String(k === "GRZ" ? grz : gfz).replace(".", ",")).join(", ")}).`;
 }
 document.addEventListener("input", e => { if (e.target.id === "plotArea") updateCalc(); });
 document.addEventListener("click", e => { if (e.target.closest("#mArea2")) measureFromInfo(); });
