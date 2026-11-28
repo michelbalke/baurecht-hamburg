@@ -990,6 +990,7 @@ body.is3d .view3d { display: block; }
 }
 
 /* ---------- Vollständiger Bericht (Vorschau) ---------- */
+.ov-funde .ov-label small { color: var(--warn); font-weight: 500; }
 .ov-row .ov-label small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; margin-top: 2px; }
 .ov-pro .ov-label small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; margin-top: 2px; }
 .pro-btns { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -2966,6 +2967,76 @@ const Bericht = (() => {
     }
     return {y: y0, werte: []};
   }
+  // ---------- Besondere Prüfungen (Nov. 2026): Archäologie, Bäume, nicht bebaubare Teile laut B-Plan, Wasserschutz,
+  // Bauschutzbereich Flughafen, Grundwasser und Versickerung, Flächennutzungsplan. Im Bericht immer; Funde zeigt die Übersicht schon vorher.
+  const XP = "https://api.hamburg.de/datasets/v1/xplan/collections/", CRS = "http://www.opengis.net/def/crs/EPSG/0/25832";
+  const oafBox = async (coll, ext) => {
+    const u = XP + coll + "/items?" + new URLSearchParams({f: "json", limit: 200, bbox: ext.map(v => v.toFixed(1)).join(","), "bbox-crs": CRS, crs: CRS});
+    const j = await fetch(u, {signal: AbortSignal.timeout(10000)}).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (!j) return null; const gj = new ol.format.GeoJSON();
+    return (j.features || []).filter(f => f.geometry).map(f => ({props: f.properties || {}, geometry: gj.readGeometry(f.geometry)}));
+  };
+  // Anteil einer Fläche am Grundstück in m² (Punktraster)
+  // rand: nur Punkte zählen, die so weit (m) innen liegen; schmale Streifen am Rand sind meist nur Ungenauigkeit zwischen Plan und Kataster
+  const qmAuf = (g, plotPs, rand = 0) => plotPs.reduce((sum, p) => { const e = p.getExtent(), n = 24, dx = (e[2] - e[0]) / n, dy = (e[3] - e[1]) / n; let a = 0, b = 0;
+    if (!ol.extent.intersects(g.getExtent(), e)) return sum;
+    for (let i = .5; i < n; i++) for (let j = .5; j < n; j++) { const c = [e[0] + i * dx, e[1] + j * dy]; if (!p.intersectsCoordinate(c)) continue; a++; if (g.intersectsCoordinate(c) && (!rand || ringDist(c, [p.getCoordinates()[0]]) >= rand)) b++; }
+    return sum + (a ? p.getArea() * b / a : 0); }, 0);
+  const abstand = (c, plotPs) => inAny(plotPs, c) ? 0 : ringDist(c, plotPs.map(p => p.getCoordinates()[0]));
+  const NICHT_BEBAUBAR = [["bp_strassenverkehrsflaeche", "Straßenverkehrsfläche"], ["bp_verkehrsflaechebesondererzweckbestimmung", "Verkehrsfläche (z. B. Fußweg, Parkplatz)"],
+    ["bp_gruenflaeche", "Grünfläche"], ["bp_gemeinbedarfsflaeche", "Fläche für Gemeinbedarf"], ["bp_waldflaeche", "Wald"], ["bp_gewaesserflaeche", "Wasserfläche"]];
+  const FNP = [["fp_bebauungsflaeche", ""], ["fp_gruen", "Grünfläche"], ["fp_gemeinbedarf", "Fläche für Gemeinbedarf"], ["fp_landwirtschaftsflaeche", "Fläche für Landwirtschaft"],
+    ["fp_waldflaeche", "Wald"], ["fp_strassenverkehr", "Verkehrsfläche"], ["fp_verentsorgung", "Ver- und Entsorgung"], ["fp_gewaesser", "Wasserfläche"], ["fp_spielsportanlage", "Sport- und Spielanlage"]];
+  const FNP_ART = {WohnBauflaeche: "Wohnbaufläche", GemischteBauflaeche: "Gemischte Baufläche", GewerblicheBauflaeche: "Gewerbliche Baufläche", SonderBauflaeche: "Sonderbaufläche"};
+  const sonderCache = new Map();
+  function sonder(plot) {
+    const geom = plot?.geometry, plotPs = polysOf(geom); if (!plotPs.length) return Promise.resolve(null);
+    const ext = geom.getExtent(), key = ol.extent.getCenter(ext).map(Math.round).join(",");
+    if (!sonderCache.has(key)) sonderCache.set(key, loadSonder(plotPs, ext).catch(() => null));
+    return sonderCache.get(key);
+  }
+  const loadSonder = async (plotPs, ext) => {
+    const pt = plotPs[0].getInteriorPoint().getCoordinates().slice(0, 2), on = (svc, type) => gmlBox(svc, type, ext).then(fs => hitsOn(fs, plotPs)), DP = "HH_WFS_Denkmal_public", BS = "HH_WFS_Bauschutzbereich_12_LuftVG";
+    const minNb = Math.max(30, .03 * plotPs.reduce((s, p) => s + p.getArea(), 0)); // kleinere Stücke sind meist nur Versatz zwischen Plan und Kataster
+    const atPt = fs => fs && fs.filter(f => !f.geometry || f.geometry.intersectsCoordinate(pt));
+    const [arch, grab, boden, baum, bpBaum, wsg, bs, anflug, gw, vers, nb, fnp] = await Promise.all([
+      on(DP, "de.hh.up:ensemble_elemente_archvorbehaltsflaeche"), on(DP, "de.hh.up:ensemble_elemente_grabungsschutzgebiet"), on(DP, "de.hh.up:fundplaetze_elemente_bodendenkmale"),
+      gmlBox("HH_WFS_Strassenbaumkataster", "de.hh.up:strassenbaumkataster", ol.extent.buffer(ext, 8), 200).then(fs => fs && fs.filter(f => f.geometry && abstand(f.geometry.getCoordinates().slice(0, 2), plotPs) <= 6)),
+      oafBox("bp_anpflanzungbindungerhaltung", ext).then(fs => fs && fs.filter(f => /Baeume|Baum|Gehoelz/i.test(f.props.gegenstandWert || "") || /Erhalt/i.test(f.props.massnahmeWert || ""))
+        .filter(f => /Point/.test(f.geometry.getType()) ? inAny(plotPs, f.geometry.getType() === "Point" ? f.geometry.getCoordinates().slice(0, 2) : f.geometry.getFirstCoordinate()) : qmAuf(f.geometry, plotPs) >= 5)),
+      on("HH_WFS_Wasserschutzgebiete", "app:wasserschutzgebiete"),
+      gmlBox(BS, "de.hh.up:baubeschraenkungen_fhb_1500_4000_6000m_erase_3", [pt[0] - 1, pt[1] - 1, pt[0] + 1, pt[1] + 1], 5).then(atPt),
+      gmlBox(BS, "de.hh.up:anflugsektoren_15km_hauptlandeflaechen", [pt[0] - 1, pt[1] - 1, pt[0] + 1, pt[1] + 1], 5).then(atPt),
+      gmlBox("wfs_grundwasserflurabstand", "de.hh.up:grundwasserflurabstand_min", [pt[0] - 1, pt[1] - 1, pt[0] + 1, pt[1] + 1], 5).then(atPt),
+      gmlBox("HH_WFS_Versickerung", "app:versickerungspotential", [pt[0] - 1, pt[1] - 1, pt[0] + 1, pt[1] + 1], 5).then(atPt),
+      Promise.all(NICHT_BEBAUBAR.map(([c, name]) => oafBox(c, ext).then(fs => fs && fs.map(f => ({name, plan: f.props.xpPlanName, zweck: f.props.zweckbestimmungWert || f.props.besondereZweckbestimmungWert || "", qm: qmAuf(f.geometry, plotPs, 3)})).filter(x => x.qm >= minNb)))),
+      Promise.all(FNP.map(([c, name]) => oafBox(c, [pt[0] - 1, pt[1] - 1, pt[0] + 1, pt[1] + 1]).then(fs => fs && atPt(fs).map(f => ({name: name || FNP_ART[f.props.allgArtDerBaulNutzungWert] || "Baufläche", text: f.props.text || ""})))))]);
+    const nbAll = nb.some(x => x == null) ? null : nb.flat(), fnpAll = fnp.every(x => x == null) ? null : fnp.filter(Boolean).flat();
+    const gwKl = gw?.[0]?.props.klasse_in_m_unter_gok || "", gwFlach = /^(0|unter|< ?[12]|1,0 bis 2)/i.test(gwKl.trim());
+    const d = {arch: arch && grab && boden ? [...arch, ...grab, ...boden] : null, baum, bpBaum, wsg, bs, anflug, gw, gwKl, gwFlach, vers, nb: nbAll, fnp: fnpAll};
+    d.funde = [d.arch?.length && "Archäologie (Bodendenkmal)", d.bpBaum?.length && "Bäume laut Bebauungsplan", d.nb?.length && "Teil des Grundstücks für Straße, Grün oder öffentliche Zwecke",
+      d.wsg?.length && "Wasserschutzgebiet", d.bs?.length && "Bauschutzbereich Flughafen", gwFlach && "Grundwasser nah an der Oberfläche"].filter(Boolean);
+    return d;
+  };
+  function sonderRows(d, rows, na, yes, no) {
+    if (!d) { rows.push(["Weitere Prüfungen", na]); return; }
+    const names = (fs, k) => [...new Set(fs.map(f => f.props[k]).filter(Boolean))].slice(0, 2).map(esc).join(", ");
+    rows.push(["Archäologie", d.arch == null ? na : d.arch.length ? yes(`${names(d.arch, "element_typ") || "Bodendenkmal"}${names(d.arch, "ensembles_name") ? ` (${names(d.arch, "ensembles_name")})` : ""}. Für Erdarbeiten, z. B. Keller oder Fundamente, braucht es eine Genehmigung der Bodendenkmalpflege (Archäologisches Museum Hamburg). Funde können den Bau verzögern.`) : no("Keine archäologische Vorbehaltsfläche, kein Grabungsschutzgebiet und kein bekanntes Bodendenkmal.")]);
+    const nb = d.nb, nbT = nb && [...new Map(nb.map(x => [x.name, x])).values()].map(x => `${x.name}${x.zweck && !/^\d+$/.test(x.zweck) ? ` (${esc(x.zweck.replace(/([a-z])([A-Z])/g, "$1 $2"))})` : ""}: ca. ${m0(nb.filter(y => y.name === x.name).reduce((s, y) => s + y.qm, 0))} m²`);
+    rows.push(["Nicht bebaubare Teile laut Bebauungsplan", nb == null ? na : nb.length ? yes(`${nbT.join(", ")}. Auf dieser Fläche sieht der Plan keine private Bebauung vor, sondern Straße, Grün oder eine öffentliche Einrichtung. Die Werte für Ihr Haus gelten nur für den übrigen Teil. Die Fläche ist aus Plan und Kataster grob gerechnet.`) : no("Der Bebauungsplan weist auf dem Grundstück keine Straße, Grünfläche oder Gemeinbedarfsfläche aus.")]);
+    const bpB = d.bpBaum, st = d.baum;
+    rows.push(["Bäume", [bpB == null ? "" : bpB.length ? yes(`Der Bebauungsplan setzt auf dem Grundstück ${bpB.some(f => /Erhalt/i.test(f.props.massnahmeWert || "")) ? "Bäume oder Gehölze fest, die erhalten werden müssen" : "Bäume oder Pflanzungen fest, die gepflanzt werden müssen"}.`) : "",
+      st == null ? "" : st.length ? `${bpB?.length ? "<br>" : ""}<b>${st.length} ${st.length === 1 ? "Straßenbaum" : "Straßenbäume"}</b> direkt am Grundstück (${[...new Set(st.map(f => f.props.gattung_deutsch).filter(Boolean))].slice(0, 3).map(esc).join(", ")}). Sie gehören der Stadt; eine neue Zufahrt oder Bauarbeiten im Wurzelbereich müssen mit dem Bezirk abgestimmt werden.` : "",
+      `${bpB?.length || st?.length ? "<br>" : ""}<span class="hint">Größere Bäume auf dem Grundstück sind durch die Baumschutzverordnung geschützt. Fällen nur mit Genehmigung des Bezirksamts, oft mit Ersatzpflanzung.</span>`].join("")]);
+    rows.push(["Wasserschutzgebiet", d.wsg == null ? na : d.wsg.length ? yes(`${names(d.wsg, "gebietsname")}, ${names(d.wsg, "schutzzone")}. Für Heizöltanks, Erdwärme, tiefe Gründungen und Versickerung gelten strengere Regeln.`) : no("Nicht in einem Wasserschutzgebiet.")]);
+    const bsT = d.bs?.length ? d.bs.map(f => f.props.baugenehmigung).filter(Boolean)[0] : "", anT = d.anflug?.length ? d.anflug.map(f => f.props.hoehe).filter(Boolean)[0] : "";
+    rows.push(["Bauschutzbereich Flughafen", d.bs == null || d.anflug == null ? na : d.bs.length ? yes(`${bsT ? esc(bsT) : "Bauwerke nur mit Zustimmung der Luftfahrtbehörde"} (§ 12 LuftVG, bis 1,5 km um den Flughafen). Das gilt auch für Kräne während der Bauzeit.${anT ? ` Außerdem Höhengrenze im Anflugbereich: ${esc(anT)} m über NN.` : ""}`)
+      : d.anflug.length ? no(`Nicht im engen Bauschutzbereich. Im weiten Anflugbereich gilt eine Höhengrenze von ${esc(anT)} m über NN, für normale Häuser ohne Bedeutung.`) : no("Nicht im Bauschutzbereich des Flughafens.")]);
+    const v = d.vers?.[0]?.props;
+    rows.push(["Grundwasser und Regenwasser", d.gw == null && d.vers == null ? na : [d.gwKl ? `${d.gwFlach ? `<b class="warn">Grundwasser nah.</b> ` : ""}Grundwasser bei hohem Stand etwa <b>${esc(d.gwKl)} m</b> unter dem Gelände.${d.gwFlach ? " Ein Keller braucht dann meist eine wasserdichte Bauweise (weiße Wanne)." : ""}` : "",
+      v ? `${d.gwKl ? "<br>" : ""}Versickerung von Regenwasser: <b>${esc(v.versickerungswahrscheinlichkeit || "")}</b>${v.versickerungsanlage ? ` (${esc(v.versickerungsanlage)})` : ""}.` : ""].join("") || `<span class="hint">Keine Angaben für diese Lage.</span>`]);
+    rows.push(["Flächennutzungsplan", d.fnp == null ? na : d.fnp.length ? `<b>${esc(d.fnp[0].name)}</b>${d.fnp[0].text ? `<br><span class="hint">${esc(d.fnp[0].text.slice(0, 220))}${d.fnp[0].text.length > 220 ? " …" : ""}</span>` : ""}<br><span class="hint">Zeigt, was die Stadt hier langfristig vorsieht. Bauen darf man danach nicht direkt, er ist aber Grundlage für neue Bebauungspläne.</span>` : `<span class="hint">Keine Darstellung für diese Stelle.</span>`]);
+  }
   const loadWissen = (plotPs, ext) => (async () => {
     const pt = plotPs[0].getInteriorPoint().getCoordinates().slice(0, 2), on = (svc, type) => gmlBox(svc, type, ext).then(fs => hitsOn(fs, plotPs));
     const SG = "HH_WFS_Schutzgebiete", FL = "HH_WFS_Fluglaermschutzzonen", SB = "HH_WFS_Siedlungsbeschraenkungsbereiche";
@@ -2977,7 +3048,8 @@ const Bericht = (() => {
       on("HH_WFS_Hochwasser_gefaehrdeter_Bereich_Tidegebiet_Elbe", "de.hh.up:hw_gef_bereich_tidegebiet_elbe"),
       on(FL, "de.hh.up:tsz1_area"), on(FL, "de.hh.up:tsz2_area"), on(FL, "de.hh.up:nsz_area"),
       on(SB, "de.hh.up:siedlungsplan_fluglaerm_bereich_1"), on(SB, "de.hh.up:siedlungsplan_fluglaerm_bereich_2")]);
-    return {brw, lsg, nsg, nd, ffh, solar, gd, tide, flug: [t1, t2, nz, sb1, sb2]};
+    const so = await (sonderCache.get(ol.extent.getCenter(ext).map(Math.round).join(",")) || loadSonder(plotPs, ext).catch(() => null));
+    return {brw, lsg, nsg, nd, ffh, solar, gd, tide, flug: [t1, t2, nz, sb1, sb2], so};
   })().catch(() => null);
   const euro = v => v >= 1e6 ? fmt(Math.round(v / 1e5) / 10, 1) + " Mio. €" : m0(Math.round(v / 1000) * 1000) + " €";
   function bodenwert(werte, area) { // eine Nutzung oder fast gleiche Werte: ein Betrag; sonst Spanne
@@ -3025,8 +3097,8 @@ const Bericht = (() => {
     // Gründach
     rows.push(["Gründach-Förderung", w.gd == null ? na : (w.gd.length ? `<b class="ok">Ja, erhöhte Förderung (PLUS-Gebiet).</b> ` : "Ja, die normale Förderung. ") +
       `<span class="hint">Hamburg fördert begrünte Dächer und Fassaden. <a href="https://www.ifbhh.de/foerderprogramm/hamburger-gruendachfoerderung" target="_blank" rel="noopener">Gründachförderung der IFB</a></span>`]);
-    rows.push(["Bäume", `<span class="hint">Größere Bäume sind in Hamburg durch die Baumschutzverordnung geschützt. Fällen nur mit Genehmigung des Bezirksamts, oft mit Ersatzpflanzung. Bäume an der Straße gehören der Stadt.</span>`]);
-    return `<div>${rowsHtml(rows)}<p class="hint">Aus offenen Daten der Stadt Hamburg (Bodenrichtwerte, Schutzgebiete, Solarpotenzial, Hochwasser, Fluglärm). Baulasten, Altlasten und Grundbuch sind dort nicht frei verfügbar: Auskunft gibt das Bezirksamt (Baulastenverzeichnis) und das Grundbuchamt.</p></div>`;
+    sonderRows(w.so, rows, na, yes, no);
+    return `<div>${rowsHtml(rows)}<p class="hint">Aus offenen Daten der Stadt Hamburg (Bodenrichtwerte, Schutzgebiete, Solarpotenzial, Hochwasser, Fluglärm, Bodendenkmale, Straßenbäume, Bebauungs- und Flächennutzungsplan, Wasserschutz, Bauschutzbereich, Grundwasser, Versickerung). Baulasten, Altlasten und Grundbuch sind dort nicht frei verfügbar: Auskunft gibt das Bezirksamt (Baulastenverzeichnis) und das Grundbuchamt.</p></div>`;
   }
 
   // erlaubte Grundfläche und heutige Bebauung (für „Bebaut und noch frei“, „Ihr Bauvorhaben“ und die 3D-Ansicht)
@@ -3165,7 +3237,7 @@ const Bericht = (() => {
     return standCache.get(key);
   }
   const neu = () => { if (pre) pre.shot = null; }; // Bauvorhaben geändert: 3D-Bild neu aufnehmen
-  return {build, warm, stand, neu};
+  return {build, warm, stand, neu, sonder};
 })();
 </script>
 <script>
@@ -3862,6 +3934,7 @@ function renderResult(coord, placeName, plans, plot) {
     }
   }
   renderOverview(main, sum, placeName);
+  if (plot?.geometry && typeof Bericht !== "undefined") Bericht.sonder(plot).then(d => ovFunde(d, plot)).catch(() => {});
   appendExtras(r, coord, plot, sum, placeName);
   zaehlNr++; zaehlArt = !main ? "keinplan" : cur.bs ? "baustufenplan" : "bplan";
   zaehle("suche", zaehlArt);
@@ -3885,6 +3958,7 @@ function renderOverview(main, sum, placeName) {
       <span class="ov-peek" id="ovPeek"></span></div>
     ${typeof CHECKS === "undefined" ? "" : `<button type="button" class="ov-box ov-row" data-go="denkmal"><span class="ov-label">Denkmalschutz</span><b class="ov-val">wird geprüft …</b><span class="ov-more">›</span></button>
       <button type="button" class="ov-box ov-row" data-go="erhaltung"><span class="ov-label">Erhaltungsgebiet<small>Verordnung oder Bebauungsplan</small></span><b class="ov-val">wird geprüft …</b><span class="ov-more">›</span></button>`}
+    <button type="button" class="ov-box ov-row hit ov-funde" data-go="wissen" id="ovFunde" hidden><span class="ov-label">Bitte beachten<small></small></span><span class="ov-more">›</span></button>
     <button type="button" class="ov-build" data-go="calc" id="ovBuild"></button>
     <button type="button" class="ov-box ov-row ov-pro" data-pro="start"><span class="ov-label">${LOCK}Vollständiger Bericht<small>Alle Werte, Originalplan, 3D-Ansicht, als PDF</small></span><span class="ov-more">›</span></button>`;
   cur.hasPlan = !!main;
@@ -3948,6 +4022,12 @@ function ovZone() {
   oz.classList.toggle("erkannt", erkannt);
   if (erkannt) oz.querySelector(".ov-erkannt span").textContent = "Automatisch erkannt: " + (sel.selectedOptions[0]?.textContent || "");
   renderErkl();
+}
+// Besondere Prüfungen (Archäologie, Bäume, Wasserschutz …): ausführlich nur im Bericht, ein Fund steht aber schon in der Übersicht
+function ovFunde(d, plot) {
+  const el = $("ovFunde"); if (!el || plot !== lastPlot) return;
+  const f = d?.funde || []; el.hidden = !f.length; if (!f.length) return;
+  el.querySelector("small").textContent = f.join(" · ") + (bezahlt ? "" : " · Einzelheiten im Bericht");
 }
 function ovSet(id, cls) {
   if (id === "erhaltung" || id === "erhaltung_bp") { // eine Zeile für beide Quellen: Ja, wenn eine trifft
