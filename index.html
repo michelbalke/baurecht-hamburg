@@ -800,6 +800,9 @@ body.is3d .view3d { display: block; }
 .v3pan .glk i { flex: none; width: 18px; height: 14px; border-radius: 2px; background: linear-gradient(160deg, rgba(191,233,255,.55), rgba(143,216,255,.15)); border: 1.5px solid #bfe9ff; }
 .v3pan .glst { margin-top: 8px; padding: 7px 10px; border-radius: 10px; font-weight: 600; color: var(--ok); background: var(--ok-soft); }
 .v3pan .glst.rot { color: #ff453a; background: rgba(255,69,58,.15); }
+.v3pan .glst.gelb, .v3dtext .v3rot.gelb { color: #ff9f0a; background: rgba(255,159,10,.15); }
+.v3pan p.glgs b { color: var(--fg); }
+@media (max-width: 760px) { .v3pan p.glgs { display: block; } }
 .v3auge { position: absolute; z-index: 4; left: 50%; top: calc(12px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: calc(100% - 300px); padding: 7px 7px 7px 16px; border-radius: 99px; background: var(--panel); box-shadow: var(--shadow-lg); font-size: 13px; }
 .v3auge[hidden] { display: none; }
 .view3d.auge .v3left, .view3d.auge .v3bil, .view3d.auge .v3info, .view3d.auge .v3tip { display: none !important; } /* auf Augenhöhe: freie Sicht */
@@ -1909,7 +1912,8 @@ const View3D = (() => {
       const flat = b.ll.flat(), oben = b.g + b.top, kante = C.Color.fromCssColorString("#bfe9ff");
       me.glasEnt.push(E.add({polygon: {hierarchy: C.Cartesian3.fromDegreesArray(flat), height: b.g - 0.5, extrudedHeight: oben, material: C.Color.fromCssColorString("#8fd8ff").withAlpha(0.16), shadows: C.ShadowMode.DISABLED}}));
       const ring = [...b.ll, b.ll[0]];
-      me.glasEnt.push(E.add({polyline: {positions: C.Cartesian3.fromDegreesArrayHeights(ring.flatMap(([lo, la]) => [lo, la, oben])), width: 2, material: kante.withAlpha(0.95), depthFailMaterial: kante.withAlpha(0.35)}}));
+      const strich = b.geschosse ? new C.PolylineDashMaterialProperty({color: kante.withAlpha(0.95), dashLength: 10}) : kante.withAlpha(0.95); // gestrichelt: nur Richtwert aus Geschossen
+      me.glasEnt.push(E.add({polyline: {positions: C.Cartesian3.fromDegreesArrayHeights(ring.flatMap(([lo, la]) => [lo, la, oben])), width: 2, material: strich, depthFailMaterial: kante.withAlpha(0.35)}}));
       for (const [lo, la] of b.ll) me.glasEnt.push(E.add({polyline: {positions: C.Cartesian3.fromDegreesArrayHeights([lo, la, b.g - 0.5, lo, la, oben]), width: 1.2, material: kante.withAlpha(0.7), depthFailMaterial: kante.withAlpha(0.25)}}));
       // erlaubte Höhe als Schild an der höchsten Kante
       me.glasEnt.push(E.add({position: C.Cartesian3.fromDegrees(...b.ll[0], oben), label: {text: b.text, font: `600 12px ${getComputedStyle(document.documentElement).getPropertyValue("--sans").trim() || "sans-serif"}`,
@@ -1921,24 +1925,24 @@ const View3D = (() => {
     if (me.draw) drawRefresh(me); else { api.onDraw?.(state(me)); me.viewer.scene.requestRender(); }
     api.onGlas?.(glasInfo(me));
   }
-  const glasInfo = me => !me?.glas ? null : {da: me.glas.some(b => b.top), an: !!me.glasAn, boxen: me.glas.map(b => ({top: b.top, art: b.art, text: b.text})), rot: rotListe(me)};
+  const glasInfo = me => !me?.glas ? null : {da: me.glas.some(b => b.top), an: !!me.glasAn, boxen: me.glas.map(b => ({top: b.top, art: b.art, text: b.text, geschosse: !!b.geschosse, vg: b.vg})), rot: rotListe(me)};
   // Abstand eines Punkts zum Ring (Meter), für die Toleranz an der Kante
   const randAbstand = (p, r) => { let m = 1e9; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)); m = Math.min(m, Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)); } return m; };
-  // "" = passt, "seite" = ragt aus dem Baufenster, "hoch" = höher als erlaubt
+  // "" = passt, "seite" = ragt aus dem Baufenster, "hoch" = höher als erlaubt (Meter im Plan), "pruefen" = höher als ca. 3 m je Geschoss (nur Richtwert)
   function zuViel(me, pts, form, first) {
     if (!me.glasAn || me.opt.shot || !me.glas?.length || pts.length < 3) return "";
     const xy = pts.map(p => { const c = carto(p); return utm().forward([c.longitude / rad, c.latitude / rad]); });
     const probe = xy.flatMap((p, i) => { const q = xy[(i + 1) % xy.length]; return [p, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]]; });
-    let hoch = false;
+    let hoch = "";
     for (const p of probe) {
       const drin = me.glas.filter(b => inPoly(p[0], p[1], b.ring) || randAbstand(p, b.ring) < 0.25);
       if (!drin.length) return "seite";
       if (drin.every(b => b.top)) {
         const b = drin.reduce((a, c) => c.top > a.top ? c : a), h = b.art === "gesamt" ? first : form.wand;
-        if (h > b.top + 0.05) hoch = true;
+        if (h > b.top + 0.05 && hoch !== "hoch") hoch = b.geschosse ? "pruefen" : "hoch";
       }
     }
-    return hoch ? "hoch" : "";
+    return hoch;
   }
   const rotListe = me => [...(me.fest || []).map(it => it.mass?.rot), me.draw?.closed && me.draw.mass?.rot].filter(Boolean);
 
@@ -2120,7 +2124,7 @@ const View3D = (() => {
   let anbauVer = 0, festId = 0;
   const key = me => me.opt.center.map(v => Math.round(v)).join(",");
   const FORM0 = {dach: "sattel", wand: 3, neigung: 30, dreh: 0}; // dreh: Firstrichtung in 90°-Schritten (0 bis 3)
-  const ORANGE = "#9b87f5", DACH = "#6e56cf", BLAU = "#4766f0", ROT = "#ff453a", ROT_DACH = "#c9302c"; // Vorhaben in Lila: hebt sich von Grundstück (gelb), Baufenster (blau) und Häusern (grau) ab
+  const ORANGE = "#9b87f5", DACH = "#6e56cf", BLAU = "#4766f0", ROT = "#ff453a", ROT_DACH = "#c9302c", GELB = "#ff9f0a", GELB_DACH = "#c77800"; // Vorhaben in Lila: hebt sich von Grundstück (gelb), Baufenster (blau) und Häusern (grau) ab
   const r1 = v => Math.round(v * 10) / 10; // Maße auf 10 cm
   // Punkt auf dem Gelände unter der Maus (geht durch Gebäude und das Vorhaben hindurch)
   function groundAt(me, pos) {
@@ -2347,7 +2351,7 @@ const View3D = (() => {
     let P = L.map(p => [p.x, p.y]); if (flaeche(L) < 0) P = P.reverse();
     const M = mass(P, form), m = C.Matrix4.multiplyByTranslation(F.m, new C.Cartesian3(0, 0, base), new C.Matrix4());
     const rot = zuViel(me, pts, form, M.first); // ragt aus dem erlaubten Umfang (Glaskasten): rot
-    const col = c => C.Color.fromCssColorString(rot ? (c === DACH ? ROT_DACH : ROT) : c).brighten(hi ? 0.12 : 0, new C.Color());
+    const col = c => C.Color.fromCssColorString(rot === "pruefen" ? (c === DACH ? GELB_DACH : GELB) : rot ? (c === DACH ? ROT_DACH : ROT) : c).brighten(hi ? 0.12 : 0, new C.Color()); // gelb: nur Geschosse festgesetzt, Höhe prüfen
     const inst = (tris, c) => new C.GeometryInstance({geometry: geom(tris), modelMatrix: m, attributes: {color: C.ColorGeometryInstanceAttribute.fromColor(col(c))}});
     const prim = sc.primitives.add(new C.Primitive({geometryInstances: [inst(M.wall, ORANGE), ...(M.roof.length ? [inst(M.roof, form.dach === "flach" ? ORANGE : DACH)] : [])],
       appearance: new C.PerInstanceColorAppearance({flat: false, translucent: false, closed: false}), asynchronous: false, compressVertices: false, shadows: C.ShadowMode.ENABLED}));
@@ -4148,7 +4152,7 @@ function erlaubtHoehe(a) {
   if (ges) return {top: ges.h, art: "gesamt", text: `${AMT_HOEHE[ges.pkt]} ${fl1(ges.h)} m`};
   if (wand) return {top: wand.h, art: "wand", text: `${AMT_HOEHE[wand.pkt]} ${fl1(wand.h)} m`};
   const z = amtZone(a);
-  if (z.vg > 0) return {top: z.vg * 3, art: "wand", text: `${roman(z.vg)} · ca. ${fl1(z.vg * 3)} m`, vg: z.vg};
+  if (z.vg > 0) return {top: z.vg * 3, art: "wand", text: `${z.vg === 1 ? "1 Vollgeschoss" : z.vg + " Vollgeschosse"} ≈ ${fl1(z.vg * 3)} m`, vg: z.vg, geschosse: true};
   return {top: null, art: "", text: ""};
 }
 const bfErlaubt = () => bfSrc.getFeatures().filter(f => f.get("mine")).flatMap(f => { const h = erlaubtHoehe(f.get("attrs") || {}); return rings(f.getGeometry()).map(ring => ({ring, ...h})); });
@@ -4219,10 +4223,12 @@ function v3GlasPanel() {
   btn.hidden = !g?.da; btn.setAttribute("aria-pressed", String(!!g?.an));
   b.hidden = !g?.an; if (!g?.an) return;
   const rot = g.rot || [], n = bvLast?.count || 0, boxen = [...new Set(g.boxen.filter(x => x.top).map(x => x.text))];
-  const vg = g.boxen.some(x => x.top && x.art === "wand");
+  const gs = g.boxen.some(x => x.top && x.geschosse), meter = g.boxen.some(x => x.top && !x.geschosse);
+  const nurPruefen = rot.length && rot.every(r => r === "pruefen");
   b.innerHTML = `<header><b>Erlaubter Umfang</b></header>${boxen.map(t => `<div class="glk"><i></i>${esc(t)}</div>`).join("")}
-    <p>Glaskasten = Baufenster auf Ihrem Grundstück × erlaubte Höhe.${vg ? " Ein Dach ohne Vollgeschoss darf darüber hinaus." : ""}</p>
-    ${n ? `<div class="glst${rot.length ? " rot" : ""}">${rot.includes("seite") ? "Rot: ragt aus dem Baufenster" : rot.length ? "Rot: höher als erlaubt" : n > 1 ? "Ihre Vorhaben passen hinein" : "Ihr Vorhaben passt hinein"}</div>`
+    ${gs ? `<p class="glgs"><b>Gerechnet wird mit Geschossen.</b> Der Plan begrenzt hier die Zahl der Vollgeschosse, nicht die Höhe in Metern. Wir zeigen ca. 3 m je Geschoss (gestrichelte Oberkante). Höhere Geschosse und ein Dach ohne Vollgeschoss können erlaubt sein.</p>`
+      : `<p>Glaskasten = Baufenster auf Ihrem Grundstück × Höhe laut Plan.${meter && g.boxen.some(x => x.art === "wand") ? " Ein Dach darf über die Traufhöhe hinaus." : ""}</p>`}
+    ${n ? `<div class="glst${nurPruefen ? " gelb" : rot.length ? " rot" : ""}">${rot.includes("seite") ? "Rot: ragt aus dem Baufenster" : rot.includes("hoch") ? "Rot: höher als im Plan erlaubt" : nurPruefen ? "Gelb: Höhe prüfen. Höher als ca. 3 m je Geschoss." : n > 1 ? "Ihre Vorhaben passen hinein" : "Ihr Vorhaben passt hinein"}</div>`
       : `<p>${bvDesktop() ? "Zeichnen Sie ein Vorhaben. Ragt es heraus, wird es rot." : "Ein Vorhaben können Sie am PC einzeichnen."}</p>`}
     <p>Richtwert. Verbindlich ist der Plan.</p>`;
 }
@@ -4304,7 +4310,7 @@ View3D.onDraw = d => {
   if (!aktiv) return;
   bvHint(d);
   const m = d.mass;
-  $("v3dtext").innerHTML = d.closed ? `<b>${fl1(d.area)} m²</b> Grundfläche<span>${m ? `Höchster Punkt ${fl1(m.first)} m · umbauter Raum ca. ${fl(m.vol)} m³` : ""}</span>${m?.rot ? `<em class="v3rot">${m.rot === "seite" ? "Ragt aus dem Baufenster" : "Höher als erlaubt"}</em>` : ""}`
+  $("v3dtext").innerHTML = d.closed ? `<b>${fl1(d.area)} m²</b> Grundfläche<span>${m ? `Höchster Punkt ${fl1(m.first)} m · umbauter Raum ca. ${fl(m.vol)} m³` : ""}</span>${m?.rot ? `<em class="v3rot${m.rot === "pruefen" ? " gelb" : ""}">${m.rot === "seite" ? "Ragt aus dem Baufenster" : m.rot === "pruefen" ? "Höhe prüfen: höher als ca. 3 m je Vollgeschoss" : "Höher als im Plan erlaubt"}</em>` : ""}`
     : d.area ? `<b>${fl1(d.area)} m²</b> Grundfläche${d.dims ? `<span>${d.dims}</span>` : ""}`
     : !d.tool ? `${d.count === 1 ? "1 Bauvorhaben" : d.count + " Bauvorhaben"}<span>Klicken Sie eines an, um es zu verschieben oder Höhe und Dach zu ändern.</span>`
     : `${d.festN ? "Weiteres Bauvorhaben" : "Ihr Bauvorhaben"}<span>Erst den Grundriss zeichnen. Danach wählen Sie Höhe und Dach.</span>`;
