@@ -383,7 +383,7 @@
 <style>
 /* MoinPlan. Desktop: Seitenleiste links, Karte rechts. Handy (bis 760px): siehe @media unten. Nur dunkles Design. */
 :root {
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif; --display: var(--sans);
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", MoinSans, "Helvetica Neue", Helvetica, Arial, sans-serif; --display: var(--sans);
   --bg: #000; --panel: #1c1c1e; --fg: #fff; --muted: rgba(235,235,245,.6); --line: rgba(255,255,255,.12); --fill: #2c2c2e;
   --bv: #8b74f2; --navy: #4766f0; --accent: #8ea2ff; --accent-soft: rgba(120,145,255,.17); --accent-fill: #4766f0; --ok: #30d158; --ok-soft: rgba(48,209,88,.16); --warn: #ff9f0a; --warn-soft: rgba(255,159,10,.16);
   --plan: #c8102e; --plot: #e0a100; --bf: #2f55e4; --bf-fill: rgba(47,85,228,.36); --bf-fill2: rgba(47,85,228,.16); --dm: #ff3b30; --dm-fill: rgba(255,59,48,.42); --ease: cubic-bezier(.2, .8, .2, 1);
@@ -393,6 +393,11 @@
   --sheet: #000; color-scheme: dark;
   --ico-file: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z'/%3E%3Cpath d='M14 3v6h6'/%3E%3C/svg%3E");;
 }
+/* Windows-PC: kein SF Pro, Arial Fett wirkt zu dick. MoinSans = Segoe UI, 500 bis 700 als Semibold, erst ab 750 Bold.
+   Apple-Geräte nehmen vorher -apple-system, andere Geräte ohne Segoe fallen auf Helvetica/Arial zurück. */
+@font-face { font-family: MoinSans; font-weight: 100 449; src: local("Segoe UI"), local("SegoeUI"); }
+@font-face { font-family: MoinSans; font-weight: 450 749; src: local("Segoe UI Semibold"), local("SegoeUI-Semibold"); }
+@font-face { font-family: MoinSans; font-weight: 750 1000; src: local("Segoe UI Bold"), local("SegoeUI-Bold"); }
 /* ---------- Grundlagen ---------- */
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -728,9 +733,9 @@ body.measuring .mtip { display: flex; }
 .view3d .v3seg button { flex-direction: column; gap: 2px; padding: 6px 2px 5px; border-radius: 11px; font-size: 11.5px; font-weight: 600; color: var(--muted); background: transparent; border: 0; box-shadow: none; }
 .view3d .v3seg button[aria-checked="true"] { background: var(--bv); color: #fff; }
 .v3seg svg { width: 30px; height: 22px; }
-.v3sl { display: grid; grid-template-columns: 1fr 50px; grid-template-areas: 't o' 'i i'; row-gap: 2px; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.v3sl { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 't o' 'i i'; row-gap: 2px; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 .v3sl input { grid-area: i; width: 100%; accent-color: var(--bv); }
-.v3sl output { grid-area: o; text-align: right; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
+.v3sl output { grid-area: o; min-width: 50px; white-space: nowrap; text-align: right; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
 .view3d .v3dreh { justify-self: start; background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 .v3dreh svg { width: 15px; height: 15px; }
 .view3d .v3fertig { position: sticky; bottom: 0; justify-content: center; padding: 10px; font-weight: 700; color: #fff; background: var(--bv); box-shadow: 0 0 0 8px var(--panel); }

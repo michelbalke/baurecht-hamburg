@@ -1,6 +1,10 @@
+/* Windows-PC: Segoe UI statt Arial, 500 bis 700 als Semibold (wie in der App) */
+@font-face { font-family: MoinSans; font-weight: 100 449; src: local("Segoe UI"), local("SegoeUI"); }
+@font-face { font-family: MoinSans; font-weight: 450 749; src: local("Segoe UI Semibold"), local("SegoeUI-Semibold"); }
+@font-face { font-family: MoinSans; font-weight: 750 1000; src: local("Segoe UI Bold"), local("SegoeUI-Bold"); }
 /* Rechtstexte von MoinPlan: gleiche Farben und Schrift wie die Website (dunkel, Apple-Systemschrift) */
 :root { color-scheme: dark;
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", MoinSans, "Helvetica Neue", Helvetica, Arial, sans-serif;
   --bg: #000; --panel: #1c1c1e; --fg: #fff; --muted: rgba(235,235,245,.6); --line: rgba(255,255,255,.12); --fill: #2c2c2e;
   --accent: #8ea2ff; --navy: #4766f0; --warn: #ff9f0a; --warn-soft: rgba(255,159,10,.16); }
 * { box-sizing: border-box; }
