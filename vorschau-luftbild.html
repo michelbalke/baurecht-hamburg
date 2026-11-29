@@ -12,7 +12,7 @@ addEventListener("DOMContentLoaded",()=>{const c=document.querySelector(".v3cred
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MoinPlan">
 <title>Bebauungsplan Hamburg per Adresse: Was darf ich bauen? | MoinPlan</title>
-<meta name="description" content="Adresse eingeben und sofort sehen, was der Bebauungsplan in Hamburg erlaubt: GRZ, GFZ, Geschosse, Baufenster, Denkmalschutz, Erhaltungsverordnung und 3D. Kostenlos prüfen.">
+<meta name="description" content="Adresse eingeben und sofort sehen, was der Bebauungsplan in Hamburg erlaubt: GRZ, GFZ, Geschosse, Baufenster, Denkmalschutz und 3D. Kostenlos prüfen.">
 <meta name="keywords" content="Bebauungsplan Hamburg, B-Plan Hamburg Adresse, Baustufenplan Hamburg, was darf ich bauen Hamburg, Grundstück Bebaubarkeit prüfen, GRZ GFZ berechnen, Baufenster, Planungsrecht Hamburg, Planportal, Anbau Aufstockung Hamburg">
 <link rel="canonical" href="https://michelbalke.github.io/baurecht-hamburg/">
 <meta property="og:type" content="website">
@@ -990,7 +990,6 @@ body.is3d .view3d { display: block; }
 }
 
 /* ---------- Vollständiger Bericht (Vorschau) ---------- */
-.ov-funde .ov-label small { color: var(--warn); font-weight: 500; }
 .ov-row .ov-label small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; margin-top: 2px; }
 .ov-pro .ov-label small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; margin-top: 2px; }
 .pro-btns { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -3405,7 +3404,7 @@ const ehSrc = new ol.source.Vector({strategy: ol.loadingstrategy.bbox, loader: a
 }});
 const ehStyle = St({stroke: new ol.style.Stroke({color: "#e0335b", width: 3, lineDash: [8, 5]}), fill: Fl("rgba(224,51,91,.10)")});
 const ehLayer = vec(ehSrc, ehStyle, {zIndex: 8, maxResolution: 6, visible: false});
-let dmOn = true, ehOn = true; const dmShow = () => { dmLayer.setVisible(dmOn && body.contains("has-result")); ehLayer.setVisible(ehOn && body.contains("has-result")); };
+let dmOn = true, ehOn = true; const dmShow = () => { dmLayer.setVisible(dmOn && body.contains("has-result")); ehLayer.setVisible(ehOn && bezahlt && body.contains("has-result")); };
 const map = new ol.Map({target: "map", layers: [bgLayer, boundsLayer, selLayer, ehLayer, dmLayer, plotLayer, bfLayer, measureLayer, markerLayer],
   view: new ol.View({projection: UTM, ...CFG.start, maxResolution: 300, minResolution: 0.1}),
   controls: ol.control.defaults.defaults({attributionOptions: {collapsible: true}}).extend([new ol.control.ScaleLine({units: "metric"})])});
@@ -3669,7 +3668,7 @@ const bfKeyUpdate = () => {
   k.hidden = view.getResolution() > BF_MAXRES; k.setAttribute("aria-pressed", bfLayer.getVisible());
   const d = $("dmKey"); d.hidden = view.getResolution() > DM_MAXRES; d.setAttribute("aria-pressed", dmOn);
   // nur zeigen, wenn im Ausschnitt ein Erhaltungsbereich liegt
-  const e = $("ehKey"); e.hidden = view.getResolution() > 6 || !ehSrc.getFeaturesInExtent(view.calculateExtent(map.getSize())).length; e.setAttribute("aria-pressed", ehOn);
+  const e = $("ehKey"); e.hidden = !bezahlt || view.getResolution() > 6 || !ehSrc.getFeaturesInExtent(view.calculateExtent(map.getSize())).length; e.setAttribute("aria-pressed", ehOn);
 };
 boundsSrc.on("featuresloadend", bfKeyUpdate);
 map.on("moveend", () => { bfKeyUpdate(); loadBaufenster(); });
@@ -3948,7 +3947,6 @@ function renderResult(coord, placeName, plans, plot) {
     }
   }
   renderOverview(main, sum, placeName);
-  if (plot?.geometry && typeof Bericht !== "undefined") Bericht.sonder(plot).then(d => ovFunde(d, plot)).catch(() => {});
   appendExtras(r, coord, plot, sum, placeName);
   zaehlNr++; zaehlArt = !main ? "keinplan" : cur.bs ? "baustufenplan" : "bplan";
   zaehle("suche", zaehlArt);
@@ -3971,8 +3969,7 @@ function renderOverview(main, sum, placeName) {
       ${adr ? `<span class="ov-planname">${esc(planZeile)}</span>` : ""}
       <span class="ov-peek" id="ovPeek"></span></div>
     ${typeof CHECKS === "undefined" ? "" : `<button type="button" class="ov-box ov-row" data-go="denkmal"><span class="ov-label">Denkmalschutz</span><b class="ov-val">wird geprüft …</b><span class="ov-more">›</span></button>
-      <button type="button" class="ov-box ov-row" data-go="erhaltung"><span class="ov-label">Erhaltungsgebiet<small>Verordnung oder Bebauungsplan</small></span><b class="ov-val">wird geprüft …</b><span class="ov-more">›</span></button>`}
-    <button type="button" class="ov-box ov-row hit ov-funde" data-go="wissen" id="ovFunde" hidden><span class="ov-label">Bitte beachten<small></small></span><span class="ov-more">›</span></button>
+      <button type="button" class="ov-box ov-row" data-go="erhaltung" hidden><span class="ov-label">Erhaltungsgebiet<small>Verordnung oder Bebauungsplan</small></span><b class="ov-val">wird geprüft …</b><span class="ov-more">›</span></button>`}
     <button type="button" class="ov-build" data-go="calc" id="ovBuild"></button>
     <button type="button" class="ov-box ov-row ov-pro" data-pro="start"><span class="ov-label">${LOCK}Vollständiger Bericht<small>Alle Werte, Originalplan, 3D-Ansicht, als PDF</small></span><span class="ov-more">›</span></button>`;
   cur.hasPlan = !!main;
@@ -4038,11 +4035,6 @@ function ovZone() {
   renderErkl();
 }
 // Besondere Prüfungen (Archäologie, Bäume, Wasserschutz …): ausführlich nur im Bericht, ein Fund steht aber schon in der Übersicht
-function ovFunde(d, plot) {
-  const el = $("ovFunde"); if (!el || plot !== lastPlot) return;
-  const f = d?.funde || []; el.hidden = !f.length; if (!f.length) return;
-  el.querySelector("small").textContent = f.join(" · ") + (bezahlt ? "" : " · Einzelheiten im Bericht");
-}
 function ovSet(id, cls) {
   if (id === "erhaltung" || id === "erhaltung_bp") { // eine Zeile für beide Quellen: Ja, wenn eine trifft
     (cur.erh ||= {})[id] = cls; const v = Object.values(cur.erh);
@@ -4857,7 +4849,7 @@ function captureMap() { // erst das Bild der sichtbaren Karte, dann das scharfe 
 function unlock(quiet, kauf) {
   if (quiet) { const mine = rep; setTimeout(() => { if (mine === rep) captureMap(); }, 2500); }
   else captureMap(); // Karte jetzt sichern: in den Details ist sie auf dem Handy nicht zu sehen
-  bezahlt = true; body.add("bezahlt");
+  bezahlt = true; body.add("bezahlt"); dmShow(); bfKeyUpdate(); // Erhaltungsbereiche nur im Bericht
   const c = qs("#results .procard");
   if (c) c.innerHTML = `<h2>${icon("file")}Bericht als PDF</h2><p class="hint">Zum Speichern, Drucken oder Weitergeben.</p>
     <div class="pro-btns"><button type="button" data-pro="pdf">Als PDF speichern</button></div>`;
