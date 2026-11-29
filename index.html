@@ -1777,18 +1777,22 @@ const View3D = (() => {
     scene.globe.depthTestAgainstTerrain = true;
     viewer.clock.currentTime = C.JulianDate.fromIso8601("2026-06-21T11:00:00Z"); viewer.clock.shouldAnimate = false; // immer helles Mittagslicht
     scene.fog.enabled = true; scene.fog.density = 0.0002;
-    const ts = me.tileset = await C.Cesium3DTileset.fromUrl(GDI3D + "LoD3_untexturiert/tileset.json", {preferLeaves: true, maximumScreenSpaceError: fein ? 2 : 6});
+    // Gebäude: das genaue LoD3-Modell nur in den Kacheln rund ums Grundstück (in der Innenstadt bis 13 MB je Kachel, unkomprimiert),
+    // drumherum das zehnmal kleinere LoD2-Modell. LoD2 steht sofort; sobald eine LoD3-Kachel da ist, blendet sie dort das LoD2 aus.
+    me.nah = nahKacheln(opt.center, plot, phone && !opt.shot ? 50 : 120); me.l3da = new Set();
+    const [ts, ts2, bt] = await Promise.all([
+      C.Cesium3DTileset.fromUrl(lod3Auswahl(me.nah), {maximumScreenSpaceError: fein ? 2 : 6}),
+      C.Cesium3DTileset.fromUrl(GDI3D + "LoD2/tileset.json", {preferLeaves: true, maximumScreenSpaceError: fein ? 2 : 6}),
+      // Baufenster aus dem B-Plan als halbtransparente blaue Körper (wie im 3D-Projektplaner), nur wenn auf der Karte eingeblendet
+      opt.showBf ? C.Cesium3DTileset.fromUrl(GDI3D + "Ueberbaubare_Grundstuecksflaechen/tileset.json", {maximumScreenSpaceError: phone ? 6 : 4}).catch(e => { console.warn("Baufenster 3D", e); return null; }) : null]);
     if (st !== me) return;
-    ts.colorBlendMode = C.Cesium3DTileColorBlendMode.MIX; ts.colorBlendAmount = 0.85; // Markierung hell, Fassade bleibt erkennbar
-    scene.primitives.add(ts);
+    me.tileset = ts; me.tileset2 = ts2;
+    for (const t of [ts, ts2]) { t.colorBlendMode = C.Cesium3DTileColorBlendMode.MIX; t.colorBlendAmount = 0.85; scene.primitives.add(t); } // Markierung hell, Fassade bleibt erkennbar
+    const l3 = (tile, an) => { const k = kachelVon(tile.content?.url); if (!k) return; an ? me.l3da.add(k) : me.l3da.delete(k); ts2.makeStyleDirty(); scene.requestRender(); };
+    ts.tileLoad.addEventListener(t => l3(t, true)); ts.tileUnload.addEventListener(t => l3(t, false));
+    ts.tileFailed.addEventListener(e => console.warn("LoD3-Kachel", e.url, e.message));
     restyle(me);
-    // Baufenster aus dem B-Plan als halbtransparente blaue Körper (wie im 3D-Projektplaner), nur wenn auf der Karte eingeblendet
-    if (opt.showBf) try {
-      const bt = me.bfTileset = await C.Cesium3DTileset.fromUrl(GDI3D + "Ueberbaubare_Grundstuecksflaechen/tileset.json", {maximumScreenSpaceError: phone ? 6 : 4});
-      if (st !== me) return;
-      bt.style = new C.Cesium3DTileStyle({color: "color('#0a6cff', 0.32)"}); bt.shadows = C.ShadowMode.DISABLED;
-      scene.primitives.add(bt);
-    } catch (e) { console.warn("Baufenster 3D", e); }
+    if (bt) { me.bfTileset = bt; bt.style = new C.Cesium3DTileStyle({color: "color('#0a6cff', 0.32)"}); bt.shadows = C.ShadowMode.DISABLED; scene.primitives.add(bt); }
     ts.initialTilesLoaded.addEventListener(() => { if (st === me) opt.onStatus(""); });
     setTimeout(() => { if (st === me) opt.onStatus(""); }, 20000);
     // Grundstück gelb, Plangrenze rot, beides auf dem Gelände
@@ -2541,13 +2545,32 @@ const View3D = (() => {
     return {c, r, heading: Math.atan2(v[0], v[1])};
   }
   const carto = p => Cesium.Cartographic.fromCartesian(p);
+  // Kacheln (Stufe 15, wie tileOf) im Umkreis von m Metern um das Grundstück
+  function nahKacheln(center, plot, m) {
+    const pts = [center, ...(plot || []).flat()], xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const t0 = tileOf(...toLonLat([Math.min(...xs) - m, Math.max(...ys) + m])), t1 = tileOf(...toLonLat([Math.max(...xs) + m, Math.min(...ys) - m]));
+    const out = new Set(); for (let x = t0[0]; x <= t1[0]; x++) for (let y = t0[1]; y <= t1[1]; y++) out.add(x + "/" + y); return out;
+  }
+  const kachelVon = url => { const m = /\/15\/(\d+)\/(\d+)\.b3dm/.exec(url || ""); return m && m[1] + "/" + m[2]; };
+  // eigenes kleines tileset.json: nur diese LoD3-Kacheln (Grenzen aus dem Kachelraster, etwas Rand für überstehende Gebäude)
+  function lod3Auswahl(nah) {
+    const d = Math.PI / 180, rand = 0.0012;
+    const reg = k => { const [x, y] = k.split("/").map(Number), w = x * 360 / 65536 - 180, n = 90 - y * 180 / 32768; return [(w - rand) * d, (n - 180 / 32768 - rand) * d, (w + 360 / 65536 + rand) * d, (n + rand) * d, -40, 400]; };
+    const kids = [...nah].map(k => ({boundingVolume: {region: reg(k)}, geometricError: 0, content: {uri: GDI3D + "LoD3_untexturiert/15/" + k + ".b3dm"}}));
+    const r = kids.map(k => k.boundingVolume.region), all = [Math.min(...r.map(a => a[0])), Math.min(...r.map(a => a[1])), Math.max(...r.map(a => a[2])), Math.max(...r.map(a => a[3])), -40, 400];
+    const json = {asset: {version: "1.0"}, geometricError: 1e4, root: {boundingVolume: {region: all}, geometricError: 1e4, refine: "ADD", children: kids}};
+    return URL.createObjectURL(new Blob([JSON.stringify(json)], {type: "application/json"}));
+  }
   function restyle(me) {
     if (!me.tileset) return;
-    const q = id => `\${id} === '${String(id).replace(/'/g, "")}'`;
-    const cond = [...me.B.filter(b => b.onPlot).map(b => [q(b.id), "color('#ffe14d')"])];
-    const s = me.B[me.sel]; if (s && !s.onPlot) cond.push([q(s.id), "color('#6aa8ff')"]);
-    cond.push(["true", "color('white')"]);
-    me.tileset.style = new Cesium.Cesium3DTileStyle({color: {conditions: cond}});
+    const C = Cesium, gelb = new Set(me.B.filter(b => b.onPlot).map(b => String(b.id))), s = me.B[me.sel], blau = s && !s.onPlot ? String(s.id) : null;
+    const Y = C.Color.fromCssColorString("#ffe14d"), BL = C.Color.fromCssColorString("#6aa8ff");
+    const color = {evaluateColor: (f, r) => { const id = String(f.getProperty("id")); return C.Color.clone(gelb.has(id) ? Y : id === blau ? BL : C.Color.WHITE, r); }};
+    const s3 = new C.Cesium3DTileStyle(); s3.color = color; me.tileset.style = s3;
+    if (me.tileset2) { // LoD2 dort ausblenden, wo die LoD3-Kachel schon da ist
+      const s2 = new C.Cesium3DTileStyle(); s2.color = color;
+      s2.show = {evaluate: f => !me.l3da.has(kachelVon((f.content || f._content)?.url))}; me.tileset2.style = s2;
+    }
   }
   const fmt = (n, d = 1) => Number(n).toLocaleString("de-DE", {maximumFractionDigits: d});
   const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -2588,7 +2611,7 @@ const View3D = (() => {
     const me = st, t0 = Date.now(); if (!me) return "";
     while (st === me && Date.now() - t0 < maxMs) {
       const v = me.viewer;
-      if (v && me.lon != null && me.tileset?.tilesLoaded && (!me.bfTileset || me.bfTileset.tilesLoaded) && v.scene.globe.tilesLoaded && Date.now() - t0 > 1200) break;
+      if (v && me.lon != null && me.tileset?.tilesLoaded && (!me.tileset2 || me.tileset2.tilesLoaded) && (!me.bfTileset || me.bfTileset.tilesLoaded) && v.scene.globe.tilesLoaded && Date.now() - t0 > 1200) break;
       if (v) v.scene.requestRender();
       if (!v && Date.now() - t0 > 10000 && !window.Cesium) return ""; // ohne Cesium (z. B. Datei vom Rechner) gibt es kein Foto
       await new Promise(r => setTimeout(r, 200));
@@ -4379,7 +4402,7 @@ function v3GlasPanel() {
   const g = v3Glas, b = $("v3glasP"), btn = $("v3glas");
   btn.hidden = !g?.da; btn.setAttribute("aria-pressed", String(!!g?.an));
   b.hidden = !g?.an; if (!g?.an) return;
-  const rot = g.rot || [], n = bvLast?.count || 0, boxen = [...new Set(g.boxen.filter(x => x.top).map(x => x.text))];
+  const rot = g.rot || [], n = bvLast?.count || 0, boxen = [...new Set(g.boxen.filter(x => x.top).sort((x, y) => x.top - y.top).map(x => x.text))]; // niedrigste zuerst
   const gs = g.boxen.some(x => x.top && x.geschosse), meter = g.boxen.some(x => x.top && !x.geschosse);
   const nurPruefen = rot.length && rot.every(r => r === "pruefen");
   b.innerHTML = `<header><b>Erlaubter Umfang</b></header>${boxen.map(t => `<div class="glk"><i></i>${esc(t)}</div>`).join("")}
