@@ -3906,7 +3906,7 @@ function renderResult(coord, placeName, plans, plot) {
       <div class="meta">${flst ? `<span>Flurstück ${flst}</span>` : ""}${plot?.area ? `<span>${fmt(plot.area)} m²${plot.areaAmtlich ? " amtlich" : ""}</span>` : ""}${sum ? `<span>festgestellt ${esc(sum.festgestellt)}</span>` : ""}</div>`, "hero"));
     const warns = (sum?.warnings || []).map(w => w.text), kind = planKind(planName(main.props));
     if (kind && !sum) warns.push(kind.hint);
-    if (valid.length > 1) warns.unshift("An dieser Stelle gelten mehrere Bebauungspläne: " + valid.map(p => planName(p.props)).filter(Boolean).join(", ") + ". Meist geht der neuere vor.");
+    if (valid.length > 1) warns.unshift("An dieser Stelle gelten mehrere Bebauungspläne: " + valid.map(p => planName(p.props)).filter(Boolean).join(", ") + ".");
     if (!gilt) warns.unshift("Dieser Plan ist noch nicht beschlossen. Er kann sich noch ändern.");
     if (warns.length) r.append(card("Bitte beachten", `<ul class="warn-list">${li(warns)}</ul>`, "warn"));
     if (sum) {
