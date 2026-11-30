@@ -1771,7 +1771,8 @@ const View3D = (() => {
     // Grundstück gelb, Plangrenze rot, beides auf dem Gelände
     const deg = r => C.Cartesian3.fromDegreesArray(r.flatMap(p => toLonLat(p)));
     for (const r of plan) viewer.entities.add({polyline: {positions: deg(r), width: 3, clampToGround: true, material: C.Color.fromCssColorString("#c8102e")}});
-    for (const r of opt.bf || []) viewer.entities.add({polyline: {positions: deg(r), width: 2.5, clampToGround: true, material: C.Color.fromCssColorString("#0062cc")}});
+    // Baufenster nur flach auf dem Gelände (TERRAIN), nicht an Hauswänden hochgezogen (Michel 30.11.)
+    for (const r of opt.bf || []) viewer.entities.add({polyline: {positions: deg(r), width: 2.5, clampToGround: true, classificationType: C.ClassificationType.TERRAIN, material: C.Color.fromCssColorString("#0062cc")}});
     for (const r of plot) {
       viewer.entities.add({polygon: {hierarchy: deg(r), material: C.Color.fromCssColorString("#ffbe1a").withAlpha(0.28), classificationType: C.ClassificationType.TERRAIN}});
       viewer.entities.add({polyline: {positions: deg(r), width: 5, clampToGround: true, material: C.Color.fromCssColorString("#ffbe1a")}});

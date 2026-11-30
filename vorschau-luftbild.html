@@ -397,6 +397,9 @@ addEventListener("DOMContentLoaded",()=>{const c=document.querySelector(".v3cred
   --sheet: #000; color-scheme: dark;
   --ico-file: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z'/%3E%3Cpath d='M14 3v6h6'/%3E%3C/svg%3E");;
 }
+/* Windows-PC (html.win, gesetzt im Kopf): Arial wie gehabt, aber Arial Fett wirkt bei großen Schriften zu dick.
+   Arial hat kein Halbfett, darum dort Arial normal mit feiner Kontur = halbfett. iPhone/Mac unverändert. */
+html.win :is(.plan-name, .ov-name, .ov-val, .big b, .pro-top h3, .pro-price b, .v3bil b, .v3dtext b, .v3info div:first-child dd) { font-weight: 400; -webkit-text-stroke: .018em currentColor; paint-order: stroke fill; }
 /* ---------- Grundlagen ---------- */
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -705,24 +708,11 @@ body.measuring .mtip { display: flex; }
 .v3nav2 { font-size: 11.5px; color: var(--muted); }
 .v3vcb { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
 .v3vcb input { flex: 0 1 140px; min-width: 0; width: 100%; padding: 6px 10px; border-radius: 9px; font: 600 14px var(--sans); font-variant-numeric: tabular-nums; }
-/* Großer Flächen-Balken unten in der Mitte: heute bebaut, Ihr Vorhaben, noch frei (oder zu viel) */
-.v3bil { position: absolute; z-index: 3; left: 292px; right: 12px; bottom: 30px; margin: 0 auto; max-width: 640px; padding: 14px 18px 14px; border-radius: 22px; background: var(--panel); box-shadow: var(--shadow-lg); }
+/* Unten in der Mitte: Grundfläche des gezeichneten Vorhabens */
+.v3bil { position: absolute; z-index: 3; left: 292px; right: 12px; bottom: 30px; margin: 0 auto; width: max-content; max-width: 640px; display: flex; align-items: baseline; gap: 10px; padding: 12px 20px; border-radius: 22px; background: var(--panel); box-shadow: var(--shadow-lg); font-size: 13px; color: var(--muted); }
 .v3bil[hidden] { display: none; }
-.v3bil header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
-.v3bil header b { font: 700 15px/1.2 var(--display); color: var(--fg); }
-.v3bar { position: relative; display: flex; height: 34px; border-radius: 11px; overflow: hidden; background: var(--fill); }
-.v3bar i { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; height: 100%; overflow: hidden; font: 700 13px/1 var(--sans); font-style: normal; white-space: nowrap; color: #fff; transition: width .25s var(--ease); }
-.v3bar i + i { box-shadow: inset 2px 0 0 var(--panel); }
-.v3bar .ist { background: #7c7c82; } .v3bar .neu { background: var(--bv); } .v3bar .frei { background: color-mix(in srgb, var(--ok) 28%, transparent); color: var(--ok); }
-.v3bar .ueber { background: repeating-linear-gradient(135deg, #ff453a 0 8px, #d70015 8px 16px); }
-.v3bar u { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: var(--fg); border-radius: 2px; text-decoration: none; }
-.v3zahl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-.v3zahl div { display: grid; gap: 2px; font-size: 12px; color: var(--muted); }
-.v3zahl div span { display: inline-flex; align-items: center; gap: 6px; }
-.v3zahl div span::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
-.v3zahl b { font: 700 22px/1.1 var(--display); color: var(--fg); font-variant-numeric: tabular-nums; }
-.v3zahl .ok b { color: var(--ok); } .v3zahl .warn b { color: #ff453a; }
-.v3bil > p { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+.v3bil::before { content: ""; align-self: center; width: 12px; height: 12px; border-radius: 3px; background: var(--bv); }
+.v3bil b { font: 700 22px/1.1 var(--display); color: var(--fg); font-variant-numeric: tabular-nums; }
 .v3props { flex: 0 1 auto; min-height: 0; overflow: auto; display: grid; gap: 12px; padding: 14px 16px; border-radius: 20px; background: var(--panel); box-shadow: var(--shadow-lg); }
 .v3dtext { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.3; }
 .v3dtext span { display: block; margin-top: 3px; font-weight: 400; font-size: 12.5px; color: var(--muted); }
@@ -732,9 +722,9 @@ body.measuring .mtip { display: flex; }
 .view3d .v3seg button { flex-direction: column; gap: 2px; padding: 6px 2px 5px; border-radius: 11px; font-size: 11.5px; font-weight: 600; color: var(--muted); background: transparent; border: 0; box-shadow: none; }
 .view3d .v3seg button[aria-checked="true"] { background: var(--bv); color: #fff; }
 .v3seg svg { width: 30px; height: 22px; }
-.v3sl { display: grid; grid-template-columns: 1fr 50px; grid-template-areas: 't o' 'i i'; row-gap: 2px; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.v3sl { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 't o' 'i i'; row-gap: 2px; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 .v3sl input { grid-area: i; width: 100%; accent-color: var(--bv); }
-.v3sl output { grid-area: o; text-align: right; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
+.v3sl output { grid-area: o; min-width: 50px; white-space: nowrap; text-align: right; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
 .view3d .v3dreh { justify-self: start; background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 .v3dreh svg { width: 15px; height: 15px; }
 .view3d .v3fertig { position: sticky; bottom: 0; justify-content: center; padding: 10px; font-weight: 700; color: #fff; background: var(--bv); box-shadow: 0 0 0 8px var(--panel); }
@@ -753,11 +743,8 @@ body.measuring .mtip { display: flex; }
   .v3nav2 { display: none; }
   .view3d.drawing .v3side { top: 12px; }
   .v3bil { left: 12px; right: 12px; bottom: 26px; padding: 10px 14px; border-radius: 18px; }
-  .v3bil header { margin-bottom: 8px; font-size: 12px; flex-wrap: wrap; }
-  .v3bil > p { display: none; }
-  .v3zahl { margin-top: 8px; }
-  .v3zahl b { font-size: 17px; }
-  .v3left { bottom: 190px; }
+  .v3bil b { font-size: 19px; }
+  .v3left { bottom: 96px; }
 }
 @container (max-height: 820px) {
   .v3props { gap: 8px; padding: 12px 14px; }
@@ -768,8 +755,8 @@ body.measuring .mtip { display: flex; }
   .view3d .v3fertig { padding: 8px; }
 }
 @container (max-width: 640px) {
-  .v3stat { top: auto; bottom: 172px; left: 12px; right: 12px; width: auto; max-width: none; margin: 0; }
-  .v3left { bottom: 272px; }
+  .v3stat { top: auto; bottom: 86px; left: 12px; right: 12px; width: auto; max-width: none; margin: 0; }
+  .v3left { bottom: 170px; }
 }
 @media (hover: hover) and (pointer: fine) { .v3credit { white-space: nowrap; } .v3credit span { display: none; } }
 @media (max-width: 760px), (hover: none), (pointer: coarse) { .v3left, .v3tip, .v3stat, .v3props, .v3bil, .v3hinweis3d { display: none !important; } }
@@ -1035,11 +1022,6 @@ dialog.pro[open] { animation: rise .28s var(--ease) both; }
 .rtab tr:last-child :is(th, td) { border-bottom: 0; }
 .rtab b.ok { color: var(--ok); } .rtab b.warn { color: var(--warn); }
 .rscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; padding: 0 4px; }
-.rbar { position: relative; height: 14px; border-radius: 99px; background: var(--fill); overflow: visible; margin: 2px 0 6px; }
-.rbar i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--muted); }
-.rbar u { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--accent); }
-.rbar-key { display: flex; gap: 14px; margin: 0 0 6px; } .rbar-key span { display: inline-flex; align-items: center; gap: 6px; }
-.rbar-key i { width: 12px; height: 8px; border-radius: 4px; background: var(--muted); } .rbar-key u { width: 3px; height: 12px; border-radius: 2px; background: var(--accent); }
 .skey { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 4px; }
 .skey span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; } .skey i { width: 14px; height: 10px; border-radius: 3px; box-sizing: border-box; }
 .k-plot { background: #fff4d1; border: 2px solid #d79a00; } .k-bf { background: #cfe2ff; border: 1.5px dashed #0a5fe0; } .k-own { background: #9aa0ab; border: 1px solid #5c626d; } .k-bv { background: #9b87f5; border: 1.5px solid #5b3fc4; } .k-nb { background: #e3e5ea; border: 1px solid #b9bdc6; }
@@ -1104,8 +1086,7 @@ ul.quellen b { color: var(--fg); font-weight: 600; }
   .rep-x .rimg, .rep-x svg.skizze { border: .5pt solid #bbb; border-radius: 0; max-height: 88mm; width: auto; max-width: 100%; margin: 0 auto; }
   .rtab { font-size: 8.5pt; min-width: 0; } .rtab :is(th, td) { padding: 2.5pt 5pt 2.5pt 0; border-color: #bbb; }
   .rscroll { overflow: visible; }
-  .rbar { background: #eee !important; border: .5pt solid #bbb; } .rbar i { background: #888 !important; } .rbar u { background: #1f4fa3 !important; }
-  .rbar, .rbar *, .rbar-key *, .skey i, svg.skizze, svg.skizze * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .skey i, svg.skizze, svg.skizze * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   ol.steps { gap: 3pt; } ul.quellen { gap: 2pt; font-size: 8pt; color: #444; } ul.quellen b { color: #111; }
 
   body.report #repCover { display: block; margin: 0 0 9pt; padding: 0 0 7pt; border-bottom: .5pt solid #bbb; }
@@ -1167,6 +1148,7 @@ header.kopf h1 small { font: 500 12.5px/1.1 var(--sans); letter-spacing: 0; colo
 }
 </style>
 
+<script>if (/Windows/.test(navigator.userAgent)) document.documentElement.classList.add("win");</script>
 </head>
 <body>
 <noscript><p style="margin:24px 16px;font:16px/1.5 -apple-system,Helvetica,Arial,sans-serif;color:#fff">MoinPlan braucht JavaScript, um Karte und Bebauungspläne zu zeigen. Bitte JavaScript im Browser einschalten.</p></noscript>
@@ -1793,7 +1775,8 @@ const View3D = (() => {
     // Grundstück gelb, Plangrenze rot, beides auf dem Gelände
     const deg = r => C.Cartesian3.fromDegreesArray(r.flatMap(p => toLonLat(p)));
     for (const r of plan) viewer.entities.add({polyline: {positions: deg(r), width: 3, clampToGround: true, material: C.Color.fromCssColorString("#c8102e")}});
-    for (const r of opt.bf || []) viewer.entities.add({polyline: {positions: deg(r), width: 2.5, clampToGround: true, material: C.Color.fromCssColorString("#0062cc")}});
+    // Baufenster nur flach auf dem Gelände (TERRAIN), nicht an Hauswänden hochgezogen (Michel 30.11.)
+    for (const r of opt.bf || []) viewer.entities.add({polyline: {positions: deg(r), width: 2.5, clampToGround: true, classificationType: C.ClassificationType.TERRAIN, material: C.Color.fromCssColorString("#0062cc")}});
     for (const r of plot) {
       viewer.entities.add({polygon: {hierarchy: deg(r), material: C.Color.fromCssColorString("#ffbe1a").withAlpha(0.28), classificationType: C.ClassificationType.TERRAIN}});
       viewer.entities.add({polyline: {positions: deg(r), width: 5, clampToGround: true, material: C.Color.fromCssColorString("#ffbe1a")}});
@@ -2575,7 +2558,7 @@ const View3D = (() => {
     const a = b.attrs;
     const adr = a.Adresse || (a.Address?.Street ? `${a.Address.Street} ${a.Address.HouseNumber || ""}` : "");
     // Höhe und Dachform zeigt die App nicht: die Modellwerte stimmen oft nicht
-    const rows = [["Geschosse", a.storeysAboveGround != null ? String(a.storeysAboveGround) : ""], ["Nutzung", a.Gebaeudefunktion || ""]].filter(r => r[1]);
+    const rows = [["Geschosse (3D-Modell)", a.storeysAboveGround != null ? String(a.storeysAboveGround) : ""], ["Nutzung", a.Gebaeudefunktion || ""]].filter(r => r[1]);
     me.opt.onInfo(`<p class="v3title">${b.onPlot ? "Auf meinem Grundstück" : "Nachbargebäude"}${adr ? `<span>${esc(adr)}</span>` : ""}</p>
       <dl>${rows.map(([t, d]) => `<div><dt>${t}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl>${initial ? `<p class="v3hint">Weitere Gebäude antippen zum Vergleichen.</p>` : ""}`);
   }
@@ -2797,7 +2780,7 @@ const Baufenster = (() => {
   return {load};
 })();
 </script>
-<script>// Zusatzinhalte für den gekauften Bericht: Rechnung „bebaut und noch frei“, Skizze mit Maßen, 3D-Bild,
+<script>// Zusatzinhalte für den gekauften Bericht: Skizze mit Maßen, 3D-Bild,
 // Gut zu wissen vor dem Kauf, Ausschnitt aus dem Originalplan und nächste Schritte.
 // Daten: ALKIS (Gebäude), 3D-Stadtmodell LoD2 (Höhen), Baufenster aus dem B-Plan, Rasterplan-WMS.
 // Freie und Hansestadt Hamburg, LGV (Datenlizenz Deutschland Namensnennung 2.0).
@@ -2805,7 +2788,6 @@ const Baufenster = (() => {
 "use strict";
 const Bericht = (() => {
   const RASTER = "https://geodienste.hamburg.de/HH_WMS_Cache_Rasterplan";
-  const NEBEN = /garage|carport|schuppen|gartenhaus|stall|überdachung|ueberdachung|gewächshaus|nebengebäude|umformer|trafo/i;
   const polysOf = g => !g ? [] : g.getType() === "MultiPolygon" ? g.getPolygons() : g.getType() === "Polygon" ? [g] : [];
   const inAny = (ps, c) => ps.some(p => p.intersectsCoordinate(c));
   const m1 = v => fmt(v, 1), m0 = v => fmt(Math.round(v));
@@ -3118,14 +3100,6 @@ const Bericht = (() => {
     return `<div>${rowsHtml(rows)}<p class="hint">Aus offenen Daten der Stadt Hamburg (Bodenrichtwerte, Schutzgebiete, Solarpotenzial, Hochwasser, Fluglärm, Bodendenkmale, Straßenbäume, Bebauungs- und Flächennutzungsplan, Wasserschutz, Bauschutzbereich, Grundwasser, Versickerung). Baulasten, Altlasten und Grundbuch sind dort nicht frei verfügbar: Auskunft gibt das Bezirksamt (Baulastenverzeichnis) und das Grundbuchamt.</p></div>`;
   }
 
-  // erlaubte Grundfläche und heutige Bebauung (für „Bebaut und noch frei“, „Ihr Bauvorhaben“ und die 3D-Ansicht)
-  function bilanz(d, plot) {
-    const haus = d.own.filter(a => !NEBEN.test(a.fn)).reduce((s, a) => s + a.onArea, 0), all = d.own.reduce((s, a) => s + a.onArea, 0);
-    const tiles = [...document.querySelectorAll("#calcOut > *")].map(t => [de(t.querySelector("b")?.textContent), t.querySelector(":scope > span")?.textContent || ""]);
-    const gr = tiles.find(([v, l]) => v && /^Grundfläche/.test(l))?.[0] || null, gr2 = tiles.find(([v, l]) => v && /Garage/.test(l))?.[0] || null;
-    const bfKlein = !!(gr && d.bf >= 1 && d.bf < gr);
-    return {amt: plot.area || d.A, haus, all, gr, gr2, bfKlein, grH: bfKlein ? d.bf : gr};
-  }
   const DACHNAME = {flach: "Flachdach", pult: "Pultdach", sattel: "Satteldach", walm: "Walmdach"};
   const vorhabenOf = center => typeof View3D !== "undefined" && View3D.vorhaben ? View3D.vorhaben(center) : null;
   async function build(r, plot, rep) {
@@ -3147,15 +3121,15 @@ const Bericht = (() => {
       <li><b>Schutzgebiete, Hochwasser, Überschwemmungsgebiete, Fluglärm, Gründach:</b> Freie und Hansestadt Hamburg, Behörde für Umwelt, Klima, Energie und Agrarwirtschaft. ${L}.</li>
       <li><b>Straßennamen:</b> Freie und Hansestadt Hamburg, Behörde für Verkehr und Mobilitätswende. ${L}.</li>
       <li><b>Hintergrundkarte und Stadtplan:</b> © basemap.de / BKG (2026), CC BY 4.0 (creativecommons.org/licenses/by/4.0); Datenquellen © GeoBasis-DE / BKG (2026).</li>
-    </ul><p class="ki"><b>23 amtliche Datenquellen</b> wurden für diesen Bericht automatisch ausgewertet. Die Kurzfassungen der Bebauungspläne entstehen mit Hilfe von KI und können Fehler enthalten. Verbindlich ist nur der Originalplan.</p><p class="hint">MoinPlan hat die Daten ausgewählt, auf Ihr Grundstück zugeschnitten, Flächen daraus berechnet und in eigenen Worten zusammengefasst. Die Behörden haben diesen Bericht nicht geprüft.</p>`, "rep-x"));
+    </ul><p class="ki"><b>23 amtliche Datenquellen</b> wurden für diesen Bericht automatisch ausgewertet. Die Kurzfassungen der Bebauungspläne entstehen mit Hilfe von KI und können Fehler enthalten. Verbindlich ist nur der Originalplan.</p><p class="hint">MoinPlan hat die Daten ausgewählt, auf Ihr Grundstück zugeschnitten, Flächen daraus berechnet und in eigenen Worten zusammengefasst. Werte mit „ca.“, „etwa“ oder „grob“ sind solche Überschläge zur Orientierung, keine amtlichen Angaben. Die Behörden haben diesen Bericht nicht geprüft.</p>`, "rep-x"));
     if (!plotPs.length) return;
 
     const ext = geom.getExtent(), center = ol.extent.getCenter(ext), vh = vorhabenOf(center);
     if (rep) rep.bvVer = vh?.ver ?? null;
     const calcSec = r.querySelector("#calcOut")?.closest("section");
     const mk = (title, cls) => { const c = card(title, `<p class="hint">wird erstellt …</p>`, "rep-x loading " + cls); return c; };
-    const cRech = mk("Bebaut und noch frei", "rep-rech"), cSk = mk("Grundstück mit Maßen", "rep-sk"), c3d = mk("3D-Ansicht", "rep-3d"), cPlan = mk("Ausschnitt aus dem Originalplan", "rep-plan"); const cWis = mk("Gut zu wissen vor dem Kauf", "rep-wis");
-    if (calcSec) calcSec.after(cRech, cSk, c3d); else r.append(cRech, cSk, c3d);
+    const cSk = mk("Grundstück mit Maßen", "rep-sk"), c3d = mk("3D-Ansicht", "rep-3d"), cPlan = mk("Ausschnitt aus dem Originalplan", "rep-plan"); const cWis = mk("Gut zu wissen vor dem Kauf", "rep-wis");
+    if (calcSec) calcSec.after(cSk, c3d); else r.append(cSk, c3d);
     const orig = [...r.querySelectorAll("section.card")].find(s => /Originalplan|Kurzfassung/.test(s.querySelector("h2")?.textContent || ""));
     orig ? orig.after(cPlan) : c3d.after(cPlan);
     const cBv = vh ? mk(vh.n > 1 ? "Ihre Bauvorhaben" : "Ihr Bauvorhaben", "rep-bv") : null;
@@ -3165,26 +3139,6 @@ const Bericht = (() => {
 
     const pre = warm(plot, true), dataP = pre.data;
 
-    const rech = dataP.then(d => {
-      if (!d) return done(cRech, "");
-      const {amt, haus, all, gr, gr2, bfKlein, grH} = bilanz(d, plot);
-      const frei = (soll, ist) => soll - ist >= 0 ? `<b class="ok">${m0(soll - ist)} m²</b> noch frei` : `<b class="warn">${m0(ist - soll)} m²</b> mehr als heute erlaubt`;
-      const rows = [["Grundstück", `<b>${m0(amt)} m²</b>`], ["Heute bebaut", `<b>${m0(all)} m²</b> (${m0(all / amt * 100)} %)${d.own.length ? `<br><span class="hint">${d.own.map(a => `${esc(a.fn)} ${m0(a.onArea)} m²`).join(", ")}</span>` : ""}`]];
-      const neben = all - haus; // Baufenster kleiner als GRZ-Fläche: dann begrenzt das Baufenster (bilanz)
-      if (gr) rows.push(["Haus: erlaubt " + m0(grH) + " m²", `bebaut ${m0(haus)} m², ${frei(grH, haus)}`]);
-      if (gr && vh) rows.push([vh.n > 1 ? "Mit Ihren Bauvorhaben" : "Mit Ihrem Bauvorhaben", `+ ${m0(vh.area)} m², ${frei(grH, haus + vh.area)}`, "bv"]);
-      if (gr2) rows.push(["Mit Garage und Nebengebäuden: erlaubt " + m0(gr2) + " m²", `bebaut ${m0(all)} m², ${frei(gr2, all)}`]);
-      else if (gr && neben >= 1) rows.push(["Garage und Nebengebäude", `${m0(neben)} m²<br><span class="hint">Für ältere Pläne (vor 1990) zählen sie meist nicht zur erlaubten Grundfläche des Hauses. Im Zweifel beim Bauamt fragen.</span>`]);
-      if (d.bfPs.length && d.bf < 1) rows.push(["Baufenster", `<span class="hint">In den Daten der Stadt liegt kein Baufenster auf diesem Grundstück. Bitte im Originalplan prüfen.</span>`]);
-      else if (d.bfPs.length) rows.push(["Baufenster auf dem Grundstück", `<b>${m0(d.bf)} m²</b>, davon bebaut ${m0(d.bfBuilt)} m², <b class="ok">${m0(Math.max(0, d.bf - d.bfBuilt))} m²</b> frei${bfKlein ? `<br><span class="hint">Das Baufenster ist kleiner als die Fläche nach GRZ. Das Haus darf deshalb höchstens ${m0(d.bf)} m² Grundfläche haben, nicht ${m0(gr)} m².</span>` : ""}`]);
-      else rows.push(["Baufenster", `<span class="hint">Für diesen Plan liegen keine Baufenster als Daten vor.</span>`]);
-      // Balken: verglichen wird immer Gleiches mit Gleichem (Haus mit Haus-Grenze, alles mit Grenze inkl. Garage)
-      const ist = gr2 ? all : gr ? haus : all, soll = gr2 || grH, pct = Math.min(100, ist / amt * 100);
-      done(cRech, `<div><div class="rbar"><i style="width:${pct.toFixed(1)}%"></i>${soll ? `<u style="left:${Math.min(100, soll / amt * 100).toFixed(1)}%"></u>` : ""}</div>
-        <p class="hint rbar-key"><span><i></i>${gr2 ? "heute bebaut (mit Garage und Nebengebäuden)" : gr ? "heute bebaut (Haus)" : "heute bebaut"}</span>${soll ? `<span><u></u>erlaubt</span>` : ""}</p>${rowsHtml(rows)}
-        <p class="hint">Überschlag aus den Gebäuden im Liegenschaftskataster. Zufahrten, Terrassen und Stellplätze sind dort nicht erfasst, zählen aber oft mit. Was schon steht, hat meist Bestandsschutz.</p></div>`);
-    });
-
     const sk = dataP.then(d => {
       if (!d) return done(cSk, "");
       const rings = plotPs.flatMap(p => p.getCoordinates()), plotPts = plotPs.flatMap(p => p.getCoordinates()[0]);
@@ -3193,22 +3147,20 @@ const Bericht = (() => {
       const over = mine.some(p => p.getCoordinates()[0].some(c => !inAny(plotPs, c) && ringDist(c, rings) > 0.3));
       const dmin = inside.length ? Math.min(...inside.map(c => ringDist(c, rings))) : null;
       const note = !mine.length ? "Für diesen Plan liegen keine Baufenster als Daten vor. Die Skizze zeigt Grundstück und Gebäude."
-        : `Blau gestrichelt ist das Baufenster: Nur dort darf das Haus stehen.${dmin != null && dmin > 0.3 ? ` Es liegt mindestens ${m1(dmin)} m von der Grundstücksgrenze entfernt.` : ""}${over ? " Es reicht über die Grundstücksgrenze hinaus und gilt dort für die Nachbarn." : ""}`;
+        : `Blau gestrichelt ist das Baufenster: Nur dort darf das Haus stehen.${dmin != null && dmin > 0.3 ? ` Es liegt etwa ${m1(dmin)} m von der Grundstücksgrenze entfernt.` : ""}${over ? " Es reicht über die Grundstücksgrenze hinaus und gilt dort für die Nachbarn." : ""}`;
       done(cSk, `<div>${sketch(plotPs, d.bfPs, d.own.flatMap(a => a.polys), d.rest.flatMap(a => a.polys), vh)}
         <p class="hint skey"><span><i class="k-plot"></i>Grundstück</span><span><i class="k-bf"></i>Baufenster</span><span><i class="k-own"></i>Gebäude</span>${vh ? `<span><i class="k-bv"></i>Ihr Bauvorhaben</span>` : ""}<span><i class="k-nb"></i>Nachbarn</span></p>
         <p class="hint">${esc(note)} Maße aus den Daten der Stadt gerechnet, nicht vermessen.</p></div>`);
     });
 
 
-    const bv = !cBv ? null : dataP.then(d => {
-      const b = d ? bilanz(d, plot) : null, f = vh.form, dach = f => `${DACHNAME[f.dach] || ""}${f.dach !== "flach" ? `, ${m0(f.neigung)}° Neigung` : ""}`;
+    const bv = !cBv ? null : dataP.then(() => {
+      const f = vh.form, dach = f => `${DACHNAME[f.dach] || ""}${f.dach !== "flach" ? `, ${m0(f.neigung)}° Neigung` : ""}`;
       const rows = vh.n > 1 ? [["Grundfläche", `<b>${m1(vh.area)} m²</b> (${vh.n} Vorhaben)`],
           ...vh.items.map((x, i) => [`Vorhaben ${i + 1}`, `${m1(x.area)} m², ${dach(x.form)}, Wandhöhe ${m1(x.form.wand)} m, höchster Punkt ${m1(x.first)} m`]),
           ["Umbauter Raum", `ca. ${m0(vh.vol)} m³ zusammen`]]
         : [["Grundfläche", `<b>${m1(vh.area)} m²</b>`], ["Dach", dach(f)],
         ["Wandhöhe", `${m1(f.wand)} m`], ["Höchster Punkt", `${m1(vh.first)} m über dem Gelände`], ["Umbauter Raum", `ca. ${m0(vh.vol)} m³`]];
-      if (b?.grH) { const rest = b.grH - b.haus - vh.area;
-        rows.push(["Grundfläche fürs Haus", `erlaubt ${m0(b.grH)} m², heute bebaut ${m0(b.haus)} m², mit Vorhaben ${m0(b.haus + vh.area)} m²<br>${rest >= 0 ? `<b class="ok">${m0(rest)} m²</b> noch frei` : `<b class="warn">${m0(-rest)} m²</b> mehr als erlaubt`}`]); }
       done(cBv, `<div>${vh.bild ? `<img class="rimg" src="${vh.bild}" alt="Ihr Bauvorhaben in der 3D-Ansicht, lila">` : ""}${rowsHtml(rows)}
         <p class="hint">Ihre eigene Skizze aus der 3D-Ansicht, nicht vermessen. Ob das Vorhaben so gebaut werden darf, entscheidet das Bauamt, zum Beispiel nach Baufenster, Abständen zum Nachbarn und Zahl der Geschosse.</p></div>`);
     });
@@ -3223,22 +3175,11 @@ const Bericht = (() => {
         <p class="hint">Gelb: Ihr Grundstück. Blau: das Baufenster aus dem Bebauungsplan${d?.bfPs.length ? "" : " (für diesen Plan liegen keine Baufenster als Daten vor)"}.${vh ? " Lila: Ihr Bauvorhaben." : ""} Grau: Gebäude aus dem 3D-Stadtmodell der Stadt Hamburg. Quelle: FHH, LGV, dl-de/by-2-0; Stadtplan © basemap.de / BKG (2026) CC BY 4.0.</p>${vh ? "" : `<p class="hint noprint">Tipp: Am Computer können Sie in der 3D-Ansicht Ihr Bauvorhaben einzeichnen. Es erscheint dann hier im Bericht.</p>`}</div>` : ""); });
 
     // Fertig, sobald alles da ist, spätestens nach 12 s. Was länger braucht (Planbild, 3D-Bild), erscheint danach von selbst.
-    const all = Promise.allSettled([rech, sk, wis, planImg, img3d, bv]).then(() => [cRech, cSk, c3d, cWis, cPlan, cBv].forEach(c => c?.classList.contains("loading") && c.remove()));
+    const all = Promise.allSettled([sk, wis, planImg, img3d, bv]).then(() => [cSk, c3d, cWis, cPlan, cBv].forEach(c => c?.classList.contains("loading") && c.remove()));
     await Promise.race([all, new Promise(res => setTimeout(res, window.__repCap || 12000))]);
   }
-  // Für das Bauvorhaben in 3D: erlaubte Grundfläche und was auf dem Grundstück schon steht (gleiche Rechnung wie „Bebaut und noch frei“)
-  const standCache = new Map();
-  function stand(plot) {
-    const geom = plot?.geometry, plotPs = polysOf(geom); if (!plotPs.length) return Promise.resolve(null);
-    const ext = geom.getExtent(), key = ol.extent.getCenter(ext).map(Math.round).join(",");
-    if (!standCache.has(key)) standCache.set(key, (pre?.key === key ? pre.data : loadData(plot, plotPs, ext)).then(d => {
-      if (!d) return null;
-      const b = bilanz(d, plot); return {amt: b.amt, haus: b.haus, all: b.all, gr: b.grH, gr2: b.gr2};
-    }).catch(() => null));
-    return standCache.get(key);
-  }
   const neu = () => { if (pre) pre.shot = null; }; // Bauvorhaben geändert: 3D-Bild neu aufnehmen
-  return {build, warm, stand, neu, sonder};
+  return {build, warm, neu, sonder};
 })();
 </script>
 <script>
@@ -3888,7 +3829,7 @@ async function queryAt(coord, placeName) {
 const linkBtns = p => `<div class="linkbtns">${pdfLinks(p).map(l => `<a class="btn ghostbtn" href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.label)} ansehen</a>`).join("")}</div>`;
 const li = a => a.map(x => `<li>${esc(x)}</li>`).join("");
 function renderResult(coord, placeName, plans, plot) {
-  lastPlot = plot; bvStand = undefined;
+  lastPlot = plot;
   bezahlt = false; body.remove("bezahlt"); // Kauf gilt je Grundstück
   const r = $("results"), first = !body.contains("has-result"); r.innerHTML = "";
   body.add("has-result"); body.remove("detail"); placeSearch(true); dmShow(); boundsLayer.changed();
@@ -3907,10 +3848,10 @@ function renderResult(coord, placeName, plans, plot) {
     r.append(card("", `${!gilt || sum?.auto ? `<div class="meta">${gilt ? "" : `<span class="pill draft">Bebauungsplan im Verfahren</span>`}${sum?.auto ? `<span class="pill none">automatisch erstellt</span>` : ""}</div>` : ""}
       <p class="plan-name">${esc(sum?.name || planTitle(planName(main.props)) || "Bebauungsplan").replace(/(Baustufen|Teilbebauungs|Durchführungs|Bebauungs)(plan)/, "$1&shy;$2")}</p>
       <p class="hint">${esc(placeName)}</p>
-      <div class="meta">${flst ? `<span>Flurstück ${flst}</span>` : ""}${plot?.area ? `<span>${fmt(plot.area)} m²${plot.areaAmtlich ? " amtlich" : ""}</span>` : ""}${sum ? `<span>festgestellt ${esc(sum.festgestellt)}</span>` : ""}</div>`, "hero"));
+      <div class="meta">${flst ? `<span>Flurstück ${flst}</span>` : ""}${plot?.area ? `<span>${plot.areaAmtlich ? "" : "ca. "}${fmt(plot.area)} m²${plot.areaAmtlich ? " amtlich" : ""}</span>` : ""}${sum ? `<span>festgestellt ${esc(sum.festgestellt)}</span>` : ""}</div>`, "hero"));
     const warns = (sum?.warnings || []).map(w => w.text), kind = planKind(planName(main.props));
     if (kind && !sum) warns.push(kind.hint);
-    if (valid.length > 1) warns.unshift("An dieser Stelle gelten mehrere Bebauungspläne: " + valid.map(p => planName(p.props)).filter(Boolean).join(", ") + ". Meist geht der neuere vor.");
+    if (valid.length > 1) warns.unshift("An dieser Stelle gelten mehrere Bebauungspläne: " + valid.map(p => planName(p.props)).filter(Boolean).join(", ") + ".");
     if (!gilt) warns.unshift("Dieser Plan ist noch nicht beschlossen. Er kann sich noch ändern.");
     if (warns.length) r.append(card("Bitte beachten", `<ul class="warn-list">${li(warns)}</ul>`, "warn"));
     if (sum) {
@@ -3956,12 +3897,12 @@ function renderOverview(main, sum, placeName) {
       <h2 class="ov-name" id="ovName">${esc(adr || name).replace(/(Baustufen|Teilbebauungs|Durchführungs|Bebauungs)(plan)/, "$1&shy;$2")}</h2>
       ${adr ? `<span class="ov-planname">${esc(planZeile)}</span>` : ""}
       <span class="ov-peek" id="ovPeek"></span></div>
-    ${typeof CHECKS === "undefined" ? "" : `<button type="button" class="ov-box ov-row" data-go="denkmal"><span class="ov-label">Denkmalschutz</span><b class="ov-val">wird geprüft …</b><span class="ov-more">›</span></button>
+    ${typeof CHECKS === "undefined" ? "" : `<button type="button" class="ov-box ov-row" data-go="denkmal"><span class="ov-label">Denkmalschutz<small>Laut Denkmalliste der Stadt</small></span><b class="ov-val">wird geprüft …</b><span class="ov-more">›</span></button>
       <button type="button" class="ov-box ov-row" data-go="erhaltung"><span class="ov-label">Extra Genehmigung für Abriss oder Umbau?<small>Wenn das Ortsbild geschützt ist (Erhaltungsgebiet)</small></span><b class="ov-val">wird geprüft …</b><span class="ov-more">›</span></button>`}
     <button type="button" class="ov-build" data-go="calc" id="ovBuild"></button>
     <button type="button" class="ov-box ov-row ov-pro" data-pro="start"><span class="ov-label">${LOCK}Vollständiger Bericht<small>Alle Werte, Originalplan, 3D-Ansicht, als PDF</small></span><span class="ov-more">›</span></button>`;
   cur.hasPlan = !!main;
-  rep = {planRoh: main && gilt ? planName(main.props) : "", place: placeName, plan: main ? name : "Kein Bebauungsplan (§ 34 BauGB)", status: !main ? "" : gilt ? "festgestellt" + (sum?.festgestellt ? " " + sum.festgestellt : "") : "im Verfahren", flst: plotNumber(lastPlot), area: lastPlot?.area, links: main ? pdfLinks(main) : []};
+  rep = {planRoh: main && gilt ? planName(main.props) : "", place: placeName, plan: main ? name : "Kein Bebauungsplan (§ 34 BauGB)", status: !main ? "" : gilt ? "festgestellt" + (sum?.festgestellt ? " " + sum.festgestellt : "") : "im Verfahren", flst: plotNumber(lastPlot), area: lastPlot?.area, areaAmtlich: !!lastPlot?.areaAmtlich, links: main ? pdfLinks(main) : []};
 }
 // Adresse für die Überschrift: „Lemsahler Landstraße 272, 22397 Hamburg“ → „Lemsahler Landstraße 272“; Kartenklick und Koordinaten haben (noch) keine
 function ovAdresse(p) { return !p || /^(Punkt in der Karte|Koordinate )/.test(p) ? "" : p.split(",")[0].replace(/\s*\(OT.*$/, "").trim(); }
@@ -3969,27 +3910,29 @@ function ovAdresse(p) { return !p || /^(Punkt in der Karte|Koordinate )/.test(p)
 function renderOvBuild(tiles) {
   const el = $("ovBuild"); if (!el) return;
   const z = cur.zone, n = z && NUTZUNG[z.art];
-  const short = {"Grundfläche, die bebaut werden darf": "bebaubare Grundfläche", "Grundfläche, die bebaut werden darf (Baufenster)": "bebaubare Grundfläche (Baufenster)", "Wohn-/Geschossfläche insgesamt (Baufenster)": "Geschossfläche gesamt (Baufenster)", "Grundfläche für das Haus (fest im Plan)": "Grundfläche fürs Haus", "inklusive Garage, Zufahrt, Nebengebäude": "mit Garage und Zufahrt", "Wohn-/Geschossfläche insgesamt": "Geschossfläche gesamt"};
+  const short = {"Grundfläche, die bebaut werden darf": "bebaubare Grundfläche", "Grundfläche, die bebaut werden darf (Baufenster)": "bebaubare Grundfläche (Baufenster)", "Geschossfläche insgesamt (Baufenster)": "Geschossfläche gesamt (Baufenster)", "Grundfläche für das Haus (fest im Plan)": "Grundfläche fürs Haus", "inklusive Garage, Zufahrt, Nebengebäude": "mit Garage und Zufahrt", "Geschossfläche insgesamt": "Geschossfläche gesamt"};
   const [t1, t2] = tiles.slice(0, 2).map(([b, l]) => [b, short[l] || l]); // auf dem Handy nur die ersten zwei: Fläche und Geschosse
   const m = zoneMass(cur.sum, z), k = v => v != null ? String(v).replace(".", ",") + (m.fromDefault ? "*" : "") : "";
   const t = [t1, ...(z ? [[vgText(z), vgL(z)], [spanZ(z, "grz", k(m.grz)), "GRZ"], [spanZ(z, "gfz", k(m.gfz)), "GFZ"]] : []), t2, ...(z ? [[z.bauweise, "Bauweise"], ...(z.art ? [artTile(z.art, n)] : [])] : [])].filter(Boolean)
     .concat(z ? [] : Object.entries(lastMass).map(([k, v]) => [v, MASS[k]])).filter(([b]) => b && b !== "–").slice(0, 6);
   cur.peek = t.slice(0, 2); renderPeek();
-  const msg = !cur.hasPlan ? "Hier gilt kein Bebauungsplan. Gebaut werden darf, was sich in die Umgebung einfügt: ähnliche Höhe, Größe und Bauweise wie die Nachbarhäuser."
+  const msg = !cur.hasPlan ? "In den Daten der Stadt ist hier kein Bebauungsplan verzeichnet. Dann gilt meist: Gebaut werden darf, was sich in die Umgebung einfügt: ähnliche Höhe, Größe und Bauweise wie die Nachbarhäuser."
     : cur.sum && !z ? "Bitte unten die Lage Ihres Grundstücks wählen, dann zeigt die App die Werte." : !t.length ? "Für diesen Plan liegt aktuell keine Gratis-Fassung vor. Was hier gilt, steht im Originalplan. Beim Lesen hilft die Bauberatung im Bezirksamt." : "";
-  const amt = z?.ortslesen ? `<span class="ov-place">${esc(z.zusatz)}. Automatisch aus dem Originalplan abgelesen. Verbindlich ist der Originalplan.</span>`
+  const amt = z?.ortslesen ? `<span class="ov-place">${esc(z.zusatz)}. Automatisch mit KI aus dem Originalplan abgelesen, kann Fehler enthalten. Verbindlich ist der Originalplan.</span>`
     : z?.amtlich ? `<span class="ov-place">Werte aus den amtlichen Plandaten der Stadt${m?.fromDefault ? `. * ${esc(cur.sum.grzDefaultsNote.replace(/\.$/, ""))}` : ""}. Verbindlich ist der Originalplan.</span>`
-    : z?.amtErg ? `<span class="ov-place">GRZ und GFZ aus den amtlichen Plandaten der Stadt. Verbindlich ist der Originalplan.</span>` : "";
+    : z?.amtErg ? `<span class="ov-place">GRZ und GFZ aus den amtlichen Plandaten der Stadt, die übrigen Werte aus der Kurzfassung von MoinPlan. Verbindlich ist der Originalplan.</span>`
+    : z && cur.sum ? `<span class="ov-place">Werte aus der Kurzfassung des Plans von MoinPlan${cur.sum.auto ? " (mit KI erstellt, kann Fehler enthalten)" : ""}${m?.fromDefault ? `. * ${esc(cur.sum.grzDefaultsNote.replace(/\.$/, ""))}` : ""}. Verbindlich ist der Originalplan.</span>` : "";
+  const ca = t.some(([b]) => /^ca\. /.test(b)) ? `<span class="ov-place">ca. = von MoinPlan gerechnet (Grundstücksfläche mal GRZ bzw. GFZ oder Baufenster), nur zur Orientierung.</span>` : "";
   const lock = `<span class="ov-place ov-lock">${LOCK}${!cur.hasPlan ? "Maße, freie Fläche und 3D-Ansicht im Bericht" : cur.bs ? "Maße, freie Fläche und Originalplan im Bericht" : "Höhen, Baufenster-Maße und Originalplan im Bericht"}</span>`;
   el.innerHTML = `<span class="ov-label">${cur.hasPlan ? "Was darf ich laut Bebauungsplan bauen?" : "Was darf ich bauen?"}</span>${t.length ? `<span class="big">${t.map(x => tile(x)).join("")}</span>` : ""}${msg ? `<span class="ov-place">${esc(msg)}</span>` : ""}`;
-  const h = $("ovHinweis"); h.innerHTML = amt + lock; h.hidden = !(amt + lock); // Quelle und Bericht-Hinweis unten bei Impressum, nicht zwischen den Werten
+  const h = $("ovHinweis"); h.innerHTML = amt + ca + lock; h.hidden = !(amt + ca + lock); // Quelle und Bericht-Hinweis unten bei Impressum, nicht zwischen den Werten
   ovZone();
 }
 // Kurz erklärt: nur die Begriffe, die gerade in „Was darf ich bauen?“ stehen (aufklappbar, nicht im Knopf)
 const ERKL = [
   [/^Grundfläche|bebaubare Grundfläche/, "Grundfläche", "Die Fläche, die Gebäude auf dem Grundstück von oben gesehen bedecken dürfen."],
   [/Garage und Zufahrt/, "Mit Garage und Zufahrt", "Garage, Carport, Zufahrt, Wege und Terrasse dürfen die Grundfläche fürs Haus etwas überschreiten. Das ist die Grenze für alles zusammen."],
-  [/Geschossfläche/, "Geschossfläche", "Die Fläche aller Vollgeschosse zusammen, grob die Wohnfläche plus Wände."],
+  [/Geschossfläche/, "Geschossfläche", "Die Fläche aller Vollgeschosse zusammen, gemessen außen. Die Wohnfläche ist deutlich kleiner, weil Wände, Treppen und Flure nicht zählen."],
   [/^Vollgeschoss/, "Vollgeschoss", "Ein Geschoss mit voller Raumhöhe über dem Gelände. Ein Dachgeschoss mit Schrägen zählt oft nicht mit."],
   [/^GRZ$/, "GRZ", "Grundflächenzahl: welcher Anteil des Grundstücks bebaut werden darf. 0,3 heißt 30 Prozent."],
   [/^GFZ$/, "GFZ", "Geschossflächenzahl: Geschossfläche aller Vollgeschosse im Verhältnis zur Grundstücksfläche."],
@@ -4400,25 +4343,14 @@ function v3IntroZeigen(immer) {
 on("v3introGo", "click", () => { $("v3intro").hidden = true; bvMerk("moinplan-3d-intro", "1"); if (!bvMerk("moinplan-bv") && !bvLast?.count && bvDesktop()) $("v3tip").hidden = false; });
 on("v3hilfe", "click", () => v3IntroZeigen(true));
 // Bauvorhaben zeichnen (nur PC), bedient wie ein CAD-Programm: Werkzeugleiste links, Statuszeile mit Maßfeld unten, Eigenschaften rechts.
-// Rechts oben steht live, wie viel Grundfläche noch bebaubar ist.
-let bvStand, bvLast = null, bvAuto = "", bvHat = false;
+// Unten in der Mitte steht live die Grundfläche des Vorhabens.
+let bvLast = null, bvAuto = "", bvHat = false;
 const fl = v => Math.round(v).toLocaleString("de-DE"), fl1 = v => v.toLocaleString("de-DE", {maximumFractionDigits: 1});
 const bvMerk = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
 const bvDesktop = () => matchMedia("(min-width: 761px) and (hover: hover) and (pointer: fine)").matches;
-function bvFrei(d) {
-  const el = $("v3bil"), neu = d.areaAll ?? d.area ?? 0, viele = d.count > 1;
-  if (bvStand === undefined) { bvLade(); el.innerHTML = `<header><b>Grundfläche fürs Haus</b><span>wird berechnet …</span></header><div class="v3bar"></div>`; return; }
-  const s = bvStand;
-  if (!s || !s.gr) { el.innerHTML = `<header><b>Ihr Vorhaben: ${fl(neu)} m² Grundfläche</b></header><p>Für dieses Grundstück ist keine erlaubte Grundfläche als Zahl bekannt. Was gilt, steht im Originalplan.</p>`; return; }
-  const ist = s.haus, rest = s.gr - ist - neu, voll = Math.max(s.gr, ist + neu), w = v => (Math.max(0, v) / voll * 100).toFixed(2) + "%";
-  const seg = (cls, v, txt) => `<i class="${cls}" style="width:${w(v)}" title="${txt}">${v / voll > 0.12 ? txt : ""}</i>`;
-  const neuIn = Math.min(neu, Math.max(0, s.gr - ist)), ueber = Math.max(0, -rest);
-  el.innerHTML = `<header><b>Grundfläche fürs Haus</b><span>erlaubt ${fl(s.gr)} m² von ${fl(s.amt)} m² Grundstück</span></header>
-    <div class="v3bar" role="img" aria-label="Heute bebaut ${fl(ist)} m², Ihr Vorhaben ${fl(neu)} m², ${rest >= 0 ? "noch frei " + fl(rest) : "zu viel " + fl(-rest)} m²">
-      ${seg("ist", Math.min(ist, voll), fl(ist) + " m²")}${seg("neu", neuIn, fl(neu) + " m²")}${rest > 0 ? seg("frei", rest, fl(rest) + " m²") : ""}${ueber ? seg("ueber", ueber, fl(ueber) + " m²") : ""}
-      ${ueber ? `<u style="left:${w(s.gr)}" title="Grenze: ${fl(s.gr)} m²"></u>` : ""}</div>
-    <div class="v3zahl"><div style="--c:#7c7c82"><span>Heute bebaut</span><b>${fl(ist)} m²</b></div><div style="--c:var(--bv)"><span>${viele ? `Ihre ${d.count} Vorhaben` : "Ihr Vorhaben"}</span><b>${fl(neu)} m²</b></div>
-      <div class="${rest >= 0 ? "ok" : "warn"}" style="--c:${rest >= 0 ? "var(--ok)" : "#ff453a"}"><span>${rest >= 0 ? "Noch frei" : "Zu viel"}</span><b>${fl(Math.abs(rest))} m²</b></div></div>`;
+function bvFrei(d) { // nur die Fläche des gezeichneten Vorhabens, kein Vergleich mit erlaubt oder bebaut
+  const neu = d.areaAll ?? d.area ?? 0, viele = d.count > 1;
+  $("v3bil").innerHTML = `<span>${viele ? `Ihre ${d.count} Vorhaben` : "Ihr Vorhaben"}</span><b>${fl1(neu)} m²</b><span>Grundfläche</span>`;
 }
 const BV_HINT = {
   rechteck0: "<b>Rechteck:</b> Klicken Sie die erste Ecke auf den Boden.",
@@ -4475,19 +4407,12 @@ View3D.onDraw = d => {
   $("v3done").textContent = d.closed || !d.tool ? "Fertig" : d.tool === "vieleck" && d.n >= 3 ? "Form schließen" : "Abbrechen";
   $("v3done").classList.toggle("ab", !!d.tool && !d.closed && !(d.tool === "vieleck" && d.n >= 3));
 };
-let bvLaedt = null;
-function bvLade() {
-  if (bvStand !== undefined || typeof Bericht === "undefined" || bvLaedt === lastPlot) return;
-  const plot = bvLaedt = lastPlot;
-  Bericht.stand(plot).then(v => { if (plot !== lastPlot) return; bvStand = v; bvLaedt = null; if (bvLast && !$("v3bil").hidden) bvFrei(bvLast); });
-}
 function bvStart(tool) {
-  bvLade();
   View3D.draw.start(tool);
 }
 document.querySelectorAll("#v3tools [data-tool]").forEach(b => b.addEventListener("click", () => { if (b.dataset.tool === "auswahl") bvBearbeiten(); else if (bvLast?.tool !== b.dataset.tool) bvStart(b.dataset.tool); }));
 // Bearbeiten: fertiges Vorhaben auswählen; beim Neuzeichnen über einem Vorhaben zurück zum alten (wie Esc)
-function bvBearbeiten() { if (bvLast?.tool) View3D.draw.stop(); bvLade(); View3D.draw.start(); }
+function bvBearbeiten() { if (bvLast?.tool) View3D.draw.stop(); View3D.draw.start(); }
 on("v3undo", "click", () => View3D.draw.undo());
 on("v3clear", "click", () => View3D.draw.clear());
 on("v3done", "click", () => { const d = bvLast; if (d?.closed) View3D.draw.stop(); else if (d?.tool === "vieleck" && d.n >= 3) View3D.draw.finish(); else View3D.draw.stop(); });
@@ -4536,6 +4461,7 @@ const ROMAN = {I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, 
 const num = v => { v = String(v ?? ""); const r = ROMAN[v.trim().toUpperCase()]; if (r) return r; const m = v.replace(",", ".").match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; };
 let plotArea = null;
 function setPlotArea(a) { plotArea = a; const el = $("plotArea"); if (el) el.value = a; updateCalc(); }
+const UEB = "Überschlag von MoinPlan zur Orientierung: Die ca.-Werte sind aus Grundstücksfläche und Plan gerechnet, nicht vom Amt.";
 function updateCalc() {
   const out = $("calcOut"); if (!out) return;
   const a = plotArea = num($("plotArea").value), z = cur.zone, zm = zoneMass(cur.sum, z);
@@ -4548,25 +4474,26 @@ function updateCalc() {
   const bfA = cur.bf && a && Math.abs(a - cur.bf.fuer) <= 1 && cur.bf.flaeche >= 1 ? cur.bf.flaeche : null, vgZ = zm?.vg ?? null;
   const grGrz = z?.gr || (a && grz ? a * grz : null), grBf = !z?.gr && bfA && (!grGrz || grGrz > bfA), gr = grBf ? bfA : grGrz; // ohne GRZ: das Baufenster ist die Obergrenze
   if (gr) {
-    tiles.push([fmt(gr) + " m²", z?.gr ? "Grundfläche für das Haus (fest im Plan)" : grBf ? "Grundfläche, die bebaut werden darf (Baufenster)" : "Grundfläche, die bebaut werden darf"]);
-    if (ueber && grGrz) tiles.push([fmt(a && !z?.grUeber ? Math.min(grGrz * (1 + ueber), Math.max(grGrz, a * 0.8)) : grGrz * (1 + ueber)) + " m²", "inklusive Garage, Zufahrt, Nebengebäude"]); // Garagen dürfen auch außerhalb des Baufensters stehen: Rechnung mit der GRZ-Fläche
+    tiles.push([(z?.gr ? "" : "ca. ") + fmt(gr) + " m²", z?.gr ? "Grundfläche für das Haus (fest im Plan)" : grBf ? "Grundfläche, die bebaut werden darf (Baufenster)" : "Grundfläche, die bebaut werden darf"]);
+    if (ueber && grGrz) tiles.push(["ca. " + fmt(a && !z?.grUeber ? Math.min(grGrz * (1 + ueber), Math.max(grGrz, a * 0.8)) : grGrz * (1 + ueber)) + " m²", "inklusive Garage, Zufahrt, Nebengebäude"]); // Garagen dürfen auch außerhalb des Baufensters stehen: Rechnung mit der GRZ-Fläche
   }
   // ohne GFZ: Grundfläche je Geschoss × Zahl der Vollgeschosse; feste Grundfläche aus dem Plan begrenzt auch die Geschossfläche (nicht bei „mindestens“)
   const vgMax = zm?.vgArt === "mindestens" ? null : vgZ, gfFest = z?.gr ? Math.min(z.gr, bfA || z.gr) : null, gfBasis = gfFest || bfA;
   // Baufenster mit unterschiedlicher Geschosszahl: jedes Baufenster mit seinen eigenen Vollgeschossen (statt einer Zahl für alle)
   const gfSpanne = z?.vgBis != null && bfA && !gfFest ? cur.bf.gfJe?.get(normKey(z.plan)) ?? null : null, spanneOffen = z?.vgBis != null && !gfSpanne && !gfFest;
   const gfGfz = a && gfz ? a * gfz : null, gfBfWert = gfSpanne || (gfBasis && vgMax && !spanneOffen ? gfBasis * vgMax : null), gfBf = !!(gfBfWert && (!gfGfz || gfBfWert < gfGfz));
-  if (gfGfz || gfBf) tiles.push([fmt(gfBf ? gfBfWert : gfGfz) + " m²", gfBf && !gfFest ? "Wohn-/Geschossfläche insgesamt (Baufenster)" : "Wohn-/Geschossfläche insgesamt"]);
+  if (gfGfz || gfBf) tiles.push(["ca. " + fmt(gfBf ? gfBfWert : gfGfz) + " m²", gfBf && !gfFest ? "Geschossfläche insgesamt (Baufenster)" : "Geschossfläche insgesamt"]);
   if (z?.hoehe) tiles.push([z.hoehe, "Höhe laut Plan"]);
   out.innerHTML = tiles.map(t => tile(t)).join("");
   renderOvBuild(tiles);
   $("calcNote").textContent = !a && !z?.gr ? "Geben Sie die Grundstücksfläche ein oder umfahren Sie das Grundstück in der Karte."
-    : gfFest && gfBf && !grBf ? `Überschlag. Die Grundfläche fürs Haus ist im Plan fest auf ${fmt(z.gr)} m² begrenzt${bfA && bfA < z.gr ? `, das Baufenster ist nur ${fmt(bfA)} m² groß` : ""}. Die Geschossfläche ergibt sich aus Grundfläche mal ${vgMax === 1 ? "einem Vollgeschoss" : vgMax + " Vollgeschossen"}. Das Haus muss im Baufenster stehen, und Abstände zum Nachbarn müssen eingehalten werden.`
-    : gfSpanne && gfBf ? `Überschlag. Auf dem Grundstück liegen Baufenster mit ${z.vgVon} bis ${z.vgBis} Vollgeschossen. Die Geschossfläche ist für jedes Baufenster einzeln gerechnet: seine Fläche mal seine Vollgeschosse. Das Haus muss in den Baufenstern stehen, und Abstände zum Nachbarn müssen eingehalten werden.`
-    : grBf || gfBf ? `Überschlag. Das Baufenster auf dem Grundstück ist ${grz || gfz ? "nur " : ""}${fmt(bfA)} m² groß. Das Haus muss darin stehen. ${grz || gfz ? `Deshalb ist ${grBf && gfBf ? "die Fläche" : grBf ? "die Grundfläche" : "die Geschossfläche"} kleiner als nach ${grBf && gfBf ? "GRZ und GFZ" : grBf ? "GRZ" : "GFZ"}.` : "GRZ und GFZ liegen nicht vor, deshalb rechnet die App mit dem Baufenster."} Abstände zum Nachbarn müssen eingehalten werden.`
-    : grz || gfz || z?.gr ? "Überschlag. Das Haus muss außerdem im Baufenster liegen, und Abstände zum Nachbarn müssen eingehalten werden."
+    : gfFest && gfBf && !grBf ? `${UEB} Die Grundfläche fürs Haus ist im Plan fest auf ${fmt(z.gr)} m² begrenzt${bfA && bfA < z.gr ? `, das Baufenster ist nur ${fmt(bfA)} m² groß` : ""}. Die Geschossfläche ergibt sich aus Grundfläche mal ${vgMax === 1 ? "einem Vollgeschoss" : vgMax + " Vollgeschossen"}. Das Haus muss im Baufenster stehen, und Abstände zum Nachbarn müssen eingehalten werden.`
+    : gfSpanne && gfBf ? `${UEB} Auf dem Grundstück liegen Baufenster mit ${z.vgVon} bis ${z.vgBis} Vollgeschossen. Die Geschossfläche ist für jedes Baufenster einzeln gerechnet: seine Fläche mal seine Vollgeschosse. Das Haus muss in den Baufenstern stehen, und Abstände zum Nachbarn müssen eingehalten werden.`
+    : grBf || gfBf ? `${UEB} Das Baufenster auf dem Grundstück ist ${grz || gfz ? "nur " : ""}${fmt(bfA)} m² groß. Das Haus muss darin stehen. ${grz || gfz ? `Deshalb ist ${grBf && gfBf ? "die Fläche" : grBf ? "die Grundfläche" : "die Geschossfläche"} kleiner als nach ${grBf && gfBf ? "GRZ und GFZ" : grBf ? "GRZ" : "GFZ"}.` : "GRZ und GFZ liegen nicht vor, deshalb rechnet die App mit dem Baufenster."} Abstände zum Nachbarn müssen eingehalten werden.`
+    : grz || gfz || z?.gr ? UEB + " Das Haus muss außerdem im Baufenster liegen, und Abstände zum Nachbarn müssen eingehalten werden."
     : cur.sum && !z ? "Wählen Sie oben die Lage Ihres Grundstücks, dann rechnet die App." : "Für diesen Ort liegen GRZ und GFZ noch nicht vor.";
   const gemittelt = [z?.grzMittel != null && grz === z.grzMittel && "GRZ", z?.gfzMittel != null && gfz === z.gfzMittel && "GFZ"].filter(Boolean);
+  if (ueber && grGrz && !z?.grUeber && gr) $("calcNote").textContent += " Garage und Zufahrt: angenommen sind bis zu 50 % mehr Grundfläche, höchstens GRZ 0,8 (§ 19 Abs. 4 BauNVO), wenn der Plan nichts anderes sagt.";
   if (gemittelt.length && a) $("calcNote").textContent += ` ${gemittelt.join(" und ")} ${gemittelt.length > 1 ? "sind" : "ist"} auf dem Grundstück unterschiedlich. Gerechnet ist mit dem Mittel nach Fläche (${gemittelt.map(k => k + " " + String(k === "GRZ" ? grz : gfz).replace(".", ",")).join(", ")}).`;
 }
 document.addEventListener("input", e => { if (e.target.id === "plotArea") updateCalc(); });
@@ -4728,7 +4655,7 @@ const ICO = {
 };
 const TITLE_ICO = {"Bitte beachten": "alert", "Mein Grundstück": "home", "Was darf ich bauen?": "ruler", "Was darf ich laut Bebauungsplan bauen?": "ruler", "Weitere Prüfungen am Grundstück": "shield",
   "Originalplan": "file", "Kurzfassung": "file", "Amtliche Werte der Stadt": "file", "Das sollten Sie wissen": "book", "Nicht in diesem Plan geregelt": "minus",
-  "Gilt außerdem in ganz Hamburg": "city", "Vollständigen Bericht anfordern?": "file", "Bebaut und noch frei": "ruler", "Grundstück mit Maßen": "ruler", "3D-Ansicht": "home", "Gut zu wissen vor dem Kauf": "shield", "Ausschnitt aus dem Originalplan": "file", "Nächste Schritte": "book", "Ihre zuständige Behörde": "phone", "Kein Bebauungsplan gefunden": "search"};
+  "Gilt außerdem in ganz Hamburg": "city", "Vollständigen Bericht anfordern?": "file", "Grundstück mit Maßen": "ruler", "3D-Ansicht": "home", "Gut zu wissen vor dem Kauf": "shield", "Ausschnitt aus dem Originalplan": "file", "Nächste Schritte": "book", "Ihre zuständige Behörde": "phone", "Kein Bebauungsplan gefunden": "search"};
 const icon = n => `<span class="ico ico-${n || "info"}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[n] || ICO.info}</svg></span>`;
 function card(title, html, cls = "") { const s = document.createElement("section"); s.className = "card " + cls; s.innerHTML = (title ? `<h2>${icon(TITLE_ICO[title])}${esc(title)}</h2>` : "") + html; return s; }
 function showCard(title, msg) { body.remove("detail"); $("overview").innerHTML = ""; $("ovHinweis").hidden = true; $("overview").append(card(title, `<p class="hint">${esc(msg)}</p>`, title === "Bitte warten" ? "busy" : "")); }
@@ -4745,7 +4672,7 @@ const PRO_VIEWS = {
     <p class="pro-d">Alles zu Ihrem Grundstück in einem Bericht: Werte, Karte, Plan und Hinweise. Sofort lesen, als PDF speichern und weitergeben.</p>
     <ul class="pro-list">
       <li><b>Gezielt planen statt raten</b>Wie groß, wie hoch, wie viele Geschosse: die Werte aus dem Bebauungsplan, auf Ihr Grundstück umgerechnet.</li>
-      <li><b>Sehen, wie viel noch geht</b>Was schon bebaut ist und was noch frei ist, mit Skizze, Maßen und 3D-Bild.</li>
+      <li><b>Grundstück mit Maßen und in 3D</b>Skizze mit Baufenster und Maßen, dazu ein 3D-Bild Ihres Grundstücks.</li>
       <li><b>Hürden früh erkennen</b>Denkmalschutz, Erhaltungsverordnungen und Regeln für ganz Hamburg, bevor Sie Geld in eine Planung stecken.</li>
       <li><b>Den Plan verstehen, ohne Fachwissen</b>Alle Regeln aus dem Bebauungsplan in einfachen Worten, dazu der Ausschnitt aus dem Originalplan.</li>
       <li><b>Gut zu wissen vor dem Kauf</b>Bodenrichtwert und grober Bodenwert, Natur- und Landschaftsschutz, Hochwasser, Fluglärm, Solar-Eignung vom Dach und die Gründachpflicht ab 2027.</li>
@@ -4862,9 +4789,9 @@ function prepareReport() {
   const tiles = [...document.querySelectorAll("#ovBuild .big > span")].map(t => `<span><b>${esc(t.querySelector("b")?.textContent || "")}</b><span>${esc(t.querySelector(":scope > span")?.textContent || "")}</span></span>`).join("");
   const img = rep.img || mapImage(), row = (k, v) => v ? `<tr><th>${esc(k)}</th><td>${v}</td></tr>` : "";
   $("repCover").innerHTML = `<p class="rep-brand"><svg viewBox="0 0 215 213" aria-hidden="true"><path d="M0 68 117 0v73L70 100v113H0ZM135 118l80-46v141h-80Z" fill="#15202b"/></svg><span><b>MoinPlan</b><small>Baurecht Hamburg</small></span></p><h1>Grundstücksbericht</h1><p class="rep-sub">Nr. ${nr} · erstellt am ${date}</p>
-    <table>${row("Ort", esc(rep.place || ""))}${row("Flurstück", esc(rep.flst || ""))}${row("Grundstücksfläche", rep.area ? fmt(rep.area) + " m²" : "")}${row("Geltender Plan", esc(rep.plan || ""))}${row("Stand", esc(rep.status || ""))}${row("Denkmalschutz", esc(dm))}${row("Extra Genehmigung für Abriss oder Umbau (Erhaltungsgebiet)", esc(erh))}
+    <table>${row("Ort", esc(rep.place || ""))}${row("Flurstück", esc(rep.flst || ""))}${row("Grundstücksfläche", rep.area ? (rep.areaAmtlich ? fmt(rep.area) + " m² (amtlich, Liegenschaftskataster)" : "ca. " + fmt(rep.area) + " m² (aus der Karte gerechnet)") : "")}${row("Geltender Plan", esc(rep.plan || ""))}${row("Stand", esc(rep.status || ""))}${row("Denkmalschutz (laut Denkmalliste)", esc(dm))}${row("Extra Genehmigung für Abriss oder Umbau (Erhaltungsgebiet)", esc(erh))}
       ${rep.links?.length ? `<tr><td colspan="2" class="rep-links"><b>Originalpläne</b>${rep.links.map(l => `<a href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}</td></tr>` : ""}</table>
-    ${tiles ? `<h2>Was darf ich laut Bebauungsplan bauen?</h2><div class="big">${tiles}</div>` : ""}
+    ${tiles ? `<h2>Was darf ich laut Bebauungsplan bauen?</h2><div class="big">${tiles}</div>${/ca\. /.test(tiles) ? `<p class="rep-legal">ca. = von MoinPlan gerechnet (Grundstücksfläche mal GRZ bzw. GFZ oder Baufenster), ein Überschlag zur Orientierung. GRZ, GFZ, Geschosse und Höhen stammen aus dem Plan bzw. den amtlichen Plandaten.</p>` : ""}` : ""}
     ${img ? `<h2>Lage</h2><img src="${img}" alt="Kartenausschnitt">` : ""}
     <p class="rep-legal">Zusammenstellung aus offenen Daten der Freien und Hansestadt Hamburg (Datenlizenz Deutschland Namensnennung 2.0, www.govdata.de/dl-de/by-2-0). Karte: © basemap.de / BKG (2026) CC BY 4.0, Datenquellen © GeoBasis-DE / BKG (2026). 23 amtliche Datenquellen automatisch ausgewertet, Plan-Kurzfassungen mit Hilfe von KI erstellt. Alle Quellen am Ende des Berichts. Keine Rechtsberatung und keine Genehmigung. Ob gebaut werden darf, entscheidet allein das Bauamt (Bezirksamt); Sicherheit gibt ein Bauvorbescheid. Danach folgen alle Details.</p>`;
   body.add("report");
