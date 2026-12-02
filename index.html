@@ -1078,13 +1078,33 @@ ul.quellen b { color: var(--fg); font-weight: 600; }
   #results > section.card { display: block; } #results > section.card > * + * { margin-top: 4pt; } /* Block statt Flex: nur so hält der Browser Überschrift und Text zusammen */
   h2, dl.rules dt { break-after: avoid; page-break-after: avoid; }
   #results > section.rep-x { break-inside: avoid; }
-  .rep-x .rimg, .rep-x svg.skizze { border: .5pt solid #bbb; border-radius: 0; max-height: 88mm; width: auto; max-width: 100%; margin: 0 auto; }
-  .rep-plan .rimg { max-height: 125mm; width: 100%; } /* Planausschnitt groß, damit die Einträge lesbar bleiben */
+  .rep-x .rimg, .rep-x svg.skizze { border: .5pt solid #bbb; border-radius: 0; max-height: 68mm; width: auto; max-width: 100%; margin: 0 auto; }
+  .rep-plan .rimg { max-height: 108mm; width: 100%; } /* Planausschnitt groß, damit die Einträge lesbar bleiben */
   .rtab { font-size: 8.5pt; min-width: 0; } .rtab :is(th, td) { padding: 2.5pt 5pt 2.5pt 0; border-color: #bbb; }
   .rscroll { overflow: visible; }
   .skey i, svg.skizze, svg.skizze * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   ol.steps { gap: 3pt; } ul.quellen { gap: 2pt; font-size: 8pt; color: #444; } ul.quellen b { color: #111; }
 
+  /* Einheitliche Schrift und Abstände: Fließtext 9,5 pt, Überschrift 12 pt, Kleingedrucktes 8 pt; jeder Abschnitt gleich viel Luft */
+  body { font-size: 9.5pt; line-height: 1.45; }
+  #results > section.card { padding: 0 0 11pt !important; margin: 0 0 11pt !important; border-bottom: .5pt solid #d0d0d0; }
+  #results > section.card > * + * { margin-top: 5pt; }
+  #results > section.card > h2 { font: 700 12pt/1.25 var(--sans); margin: 0 0 6pt; color: #000; }
+  #results > section.warn { border-left-width: 2.5pt; padding-left: 10pt !important; padding-top: 1pt !important; }
+  .hint, .legal, .srcline .legal { font-size: 8pt; line-height: 1.4; color: #555; }
+  .srcline { padding: 0 0 11pt; margin: 0 0 11pt; border-bottom: .5pt solid #d0d0d0; }
+  ul.warn-list, ul.plain { padding-left: 13pt; } :is(ul.warn-list, ul.plain) li + li { margin-top: 3pt; }
+  ul.facts { gap: 5pt; font-size: 9.5pt; } ul.facts li { border-left: 2pt solid #dfe6f3; padding-left: 8pt; } ul.facts b { font-size: 8pt; color: #555; }
+  .big b, #calcOut b { font: 700 12pt/1.15 var(--sans) !important; color: #000 !important; -webkit-text-stroke: 0 !important; } .big > * > span { font-size: 7.5pt; color: #555; }
+  .big > * { padding: 4pt 6pt !important; }
+  dl.rules dt { font-size: 9.5pt; padding-top: 0 !important; margin-top: 8pt !important; border-top: 0 !important; }
+  dl.rules dt:first-child { margin-top: 0 !important; } dl.rules dd { margin: 1.5pt 0 0 !important; }
+  details.more > dl.rules { padding-top: 0; border-top: 0; margin-top: 8pt; }
+  .rtab { font-size: 9pt; width: 100%; } .rtab th { font-weight: 600; color: #333; width: 36%; text-align: left; } .rtab :is(th, td) { padding: 3.5pt 8pt 3.5pt 0 !important; vertical-align: top; } .rtab td .hint { font-size: inherit; color: #444; }
+  ol.steps { gap: 4pt; padding-left: 14pt; } ul.quellen { gap: 3pt; font-size: 8pt; padding-left: 12pt; }
+  .card p.ki { font-size: 9pt; padding: 0; margin: 6pt 0; background: none !important; }
+  .contact { gap: 3pt 10pt; font-size: 9.5pt; } .contact dt { font-size: 8.5pt; } dl.contact a { padding: 0; }
+  .skey { font-size: 8pt; }
   /* Bericht: Seite 1 = Kurzfassung, danach die Details ohne Wiederholungen */
   body.report #repCover { display: block; margin: 0; padding: 0; break-after: page; page-break-after: always; }
   body.report #results > section.hero, body.report #results > section.origlinks, body.report details.more:has(.zlist), body.report .side > :is(.legal, .legal-hinweis) { display: none !important; }
@@ -1109,7 +1129,7 @@ ul.quellen b { color: var(--fg); font-weight: 600; }
   #repCover .big { display: grid; grid-template-columns: repeat(3, 1fr); }
   #repCover .rep-hin { margin: 0; padding: 0 0 0 13pt; font-size: 9pt; } #repCover .rep-hin li { margin: 0 0 1.5pt; } #repCover .rep-hin li::marker { color: var(--warn); }
   #repCover .rep-ok { margin: 0; font-size: 9pt; }
-  #repCover img { display: block; width: 100%; height: 76mm; object-fit: cover; border: .5pt solid #bbb; margin: 2pt 0 0; }
+  #repCover img { display: block; width: 100%; height: 66mm; object-fit: cover; border: .5pt solid #bbb; margin: 2pt 0 0; }
   #repCover .rep-links { margin: 7pt 0 0; font-size: 9pt; } #repCover .rep-links b { font-weight: 600; }
   #repCover .rep-legal { font-size: 7.5pt; color: #444; margin-top: 8pt; }
 }
@@ -3061,8 +3081,8 @@ const Bericht = (() => {
   const euro = v => v >= 1e6 ? fmt(Math.round(v / 1e5) / 10, 1) + " Mio. €" : m0(Math.round(v / 1000) * 1000) + " €";
   function bodenwert(werte, area) { // eine Nutzung oder fast gleiche Werte: ein Betrag; sonst Spanne
     const v = werte.map(w => w.eur).sort((a, b) => a - b), lo = v[0], hi = v[v.length - 1];
-    if (hi < lo * 1.1) { const m = (lo + hi) / 2; return `etwa <b>${euro(m * area)}</b> wert (${m0(area)} m² × ${m0(m)} €/m²)`; }
-    return `zwischen <b>${euro(lo * area)} und ${euro(hi * area)}</b> wert, je nachdem ob Ein- oder Mehrfamilienhäuser gebaut werden dürfen (${m0(area)} m² × ${m0(lo)} bis ${m0(hi)} €/m²)`;
+    if (hi < lo * 1.1) { const m = (lo + hi) / 2; return `etwa <b>${euro(m * area)}</b> wert (${m0(area)}\u00a0m² × ${m0(m)}\u00a0€/m²)`; }
+    return `zwischen <b>${euro(lo * area)} und ${euro(hi * area)}</b> wert, je nachdem ob Ein- oder Mehrfamilienhäuser gebaut werden dürfen (${m0(area)}\u00a0m² × ${m0(lo)} bis ${m0(hi)}\u00a0€/m²)`;
   }
   function wissenHtml(w, area) {
     if (!w) return "";
@@ -3246,6 +3266,7 @@ BT /F1 6.5 Tf 0.3 g ${(x + 11.6 * MM).toFixed(2)} ${(y - 6.6 * MM).toFixed(2)} T
       if (e.closest("svg") && e.tagName.toLowerCase() !== "svg") return;
       atom.push(/^H[23]$/.test(e.tagName) || e.tagName === "DT" ? [a, b + 46] : [a, b]); // Überschrift + Anfang des Textes zusammen
     });
+    doc.querySelectorAll(":is(ol, ul, dl, table) + p").forEach(e => { if (e.getClientRects().length) atom.push([y(e.previousElementSibling)[1] - 34, y(e)[1]]); }); // Schlusssatz nicht allein auf neue Seite
     doc.querySelectorAll("#results > section.card").forEach(e => { if (e.getClientRects().length) weich.push(y(e)[0] - 4); });
     const frei = c => !atom.some(([a, b]) => b - a < CH * .9 && a < c - .5 && b > c + .5);
     const kand = [...new Set(atom.flatMap(([a, b]) => [a - 2, b]))].sort((a, b) => a - b);
