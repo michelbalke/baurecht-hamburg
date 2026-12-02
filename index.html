@@ -1093,7 +1093,7 @@ ul.quellen b { color: var(--fg); font-weight: 600; }
   body.report #results details.okfold li { display: inline; padding: 0; font-size: 0; background: none; } body.report #results details.okfold li::before { display: none; }
   body.report #results details.okfold li b { font-size: 8.5pt; font-weight: 400; } body.report #results details.okfold li:not(:last-child) b::after { content: ", "; }
   #repCover .rep-brand { display: flex; align-items: center; gap: 9pt; margin: 0 0 16pt; color: #15202b; }
-  #repCover .rep-brand svg { width: 26pt; height: 26pt; flex: none; }
+  #repCover .rep-brand .rep-logo { width: 26pt !important; height: 26pt !important; flex: none; border: 0 !important; margin: 0 !important; object-fit: contain; }
   #repCover .rep-brand span { display: flex; flex-direction: column; gap: 3pt; padding-left: 9pt; border-left: .8pt solid #15202b; }
   #repCover .rep-brand b { font: 700 17pt/1 var(--sans); letter-spacing: -.02em; }
   #repCover .rep-brand small { font: 500 8pt/1 var(--sans); letter-spacing: 0; color: #444; }
@@ -4931,7 +4931,7 @@ function prepareReport() {
   const k = typeof Bericht !== "undefined" && Bericht.kurz ? Bericht.kurz() : {brw: "", hin: []};
   const hits = [...document.querySelectorAll("#checksList li.hit")].map(li => li.textContent.replace(/\s+/g, " ").trim());
   const hin = [...new Set([...hits, ...k.hin])];
-  $("repCover").innerHTML = `<p class="rep-brand"><svg viewBox="0 0 215 213" aria-hidden="true"><path d="M0 68 117 0v73L70 100v113H0ZM135 118l80-46v141h-80Z" fill="#15202b"/></svg><span><b>MoinPlan</b><small>Baurecht Hamburg</small></span></p>
+  $("repCover").innerHTML = `<p class="rep-brand"><img class="rep-logo" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 215 213' width='215' height='213'%3E%3Cpath d='M0 68 117 0v73L70 100v113H0ZM135 118l80-46v141h-80Z' fill='%2315202b'/%3E%3C/svg%3E"><span><b>MoinPlan</b><small>Baurecht Hamburg</small></span></p>
     <h1>Grundstücksbericht</h1><p class="rep-sub">${esc(rep.place || "")}<br>Nr. ${nr} · erstellt am ${date}</p>
     <div class="rep-kurz"><h2>Kurzfassung – Alles auf einen Blick</h2>
     <table>${row("Flurstück", esc(rep.flst || ""))}${row("Grundstücksfläche", rep.area ? (rep.areaAmtlich ? fmt(rep.area) + " m² (amtlich, Liegenschaftskataster)" : "ca. " + fmt(rep.area) + " m² (aus der Karte gerechnet)") : "")}${row("Bebauungsplan", esc(rep.plan || "") + (rep.status ? `, ${esc(rep.status)}` : ""))}${row("Denkmalschutz (laut Denkmalliste)", esc(dm))}${row("Erhaltungsgebiet (Genehmigung für Abriss oder Umbau)", esc(erh))}${row("Bodenrichtwert", esc(k.brw))}</table>
