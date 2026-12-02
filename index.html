@@ -3208,8 +3208,14 @@ const Bericht = (() => {
 // Links bleiben anklickbar (Link-Felder an den Stellen der <a>-Elemente). Keine fremden Bibliotheken.
 "use strict";
 const PdfBericht = (() => {
-  const MM = 72 / 25.4, PW = 595.28, PH = 841.89, MX = 13 * MM, MY = 12 * MM; // A4, Ränder wie @page
-  const CW = 696, CH = Math.round(CW * (PH - 2 * MY) / (PW - 2 * MX)), K = (PW - 2 * MX) / CW; // Inhalt in CSS-Pixeln, K = pt je px
+  const MM = 72 / 25.4, PW = 595.28, PH = 841.89, MX = 13 * MM, MY = 12 * MM, MT = 19 * MM; // A4; oben Platz für das Logo
+  const CW = 696, CH = Math.round(CW * (PH - MY - MT) / (PW - 2 * MX)), K = (PW - 2 * MX) / CW; // Inhalt in CSS-Pixeln, K = pt je px
+  // MoinPlan-Zeichen (Michels Logo, viewBox 215 x 213) als PDF-Pfad, oben links auf jeder Seite ab Seite 2
+  const kopf = () => { const s = 7 * MM / 213, x = MX, y = PH - 7 * MM;
+    return `q 0.082 0.125 0.169 rg ${s.toFixed(5)} 0 0 ${(-s).toFixed(5)} ${x.toFixed(2)} ${y.toFixed(2)} cm 0 68 m 117 0 l 117 73 l 70 100 l 70 213 l 0 213 l h 135 118 m 215 72 l 215 213 l 135 213 l h f Q
+q 0.082 0.125 0.169 RG 0.6 w ${(x + 9.6 * MM).toFixed(2)} ${(y - 7 * MM).toFixed(2)} m ${(x + 9.6 * MM).toFixed(2)} ${y.toFixed(2)} l S Q
+BT /F2 11 Tf 0.082 0.125 0.169 rg ${(x + 11.6 * MM).toFixed(2)} ${(y - 3.6 * MM).toFixed(2)} Td (MoinPlan) Tj ET
+BT /F1 6.5 Tf 0.3 g ${(x + 11.6 * MM).toFixed(2)} ${(y - 6.6 * MM).toFixed(2)} Td (Baurecht Hamburg) Tj ET`; };
   const S = 2.2; // Auflösung (ca. 200 dpi)
 
   // Alle Stile der Seite, mit Druck-Stilen statt Bildschirm-Stilen
@@ -3263,15 +3269,15 @@ const PdfBericht = (() => {
     return o; };
   function pdf(pages, meta) { // pages: [{jpg: Uint8Array, w, h, links: [{x,y,w,h,u}], fuss: string}]
     const objs = []; const add = parts => (objs.push(parts), objs.length);
-    const cat = add(null), pagesId = add(null), font = add([`<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>`]);
+    const cat = add(null), pagesId = add(null), font = add([`<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>`]), fontB = add([`<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>`]);
     const kids = [];
-    for (const p of pages) {
+    for (const [n, p] of pages.entries()) {
       const img = add([`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`, p.jpg, `\nendstream`]);
       const iw = CW * K, ih = (p.hpx) * K;
-      const cs = `q ${iw.toFixed(2)} 0 0 ${ih.toFixed(2)} ${MX.toFixed(2)} ${(PH - MY - ih).toFixed(2)} cm /Im0 Do Q\nBT /F1 7 Tf 0.45 g ${MX.toFixed(2)} ${(MY * .45).toFixed(2)} Td (${winAnsi(p.fuss)}) Tj ET`;
+      const cs = `q ${iw.toFixed(2)} 0 0 ${ih.toFixed(2)} ${MX.toFixed(2)} ${(PH - MT - ih).toFixed(2)} cm /Im0 Do Q\n${n ? kopf() + "\n" : ""}BT /F1 7 Tf 0.45 g ${MX.toFixed(2)} ${(MY * .45).toFixed(2)} Td (${winAnsi(p.fuss)}) Tj ET`;
       const content = add([`<< /Length ${enc.encode(cs).length} >>\nstream\n${cs}\nendstream`]);
       const annots = p.links.map(l => add([`<< /Type /Annot /Subtype /Link /Rect [${[l.x, l.y, l.x + l.w, l.y + l.h].map(v => v.toFixed(2)).join(" ")}] /Border [0 0 0] /A << /S /URI /URI (${winAnsi(l.u)}) >> >>`]));
-      kids.push(add([`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${img} 0 R >> /Font << /F1 ${font} 0 R >> >> /Contents ${content} 0 R${annots.length ? ` /Annots [${annots.map(a => a + " 0 R").join(" ")}]` : ""} >>`]));
+      kids.push(add([`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${img} 0 R >> /Font << /F1 ${font} 0 R /F2 ${fontB} 0 R >> >> /Contents ${content} 0 R${annots.length ? ` /Annots [${annots.map(a => a + " 0 R").join(" ")}]` : ""} >>`]));
     }
     objs[cat - 1] = [`<< /Type /Catalog /Pages ${pagesId} 0 R >>`];
     objs[pagesId - 1] = [`<< /Type /Pages /Kids [${kids.map(k => k + " 0 R").join(" ")}] /Count ${kids.length} >>`];
@@ -3306,7 +3312,7 @@ const PdfBericht = (() => {
         const cv = Object.assign(document.createElement("canvas"), {width: Math.round(CW * S), height: Math.round(hpx * S)}), ctx = cv.getContext("2d");
         for (let n = 0; n < 2; n++) { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0); if (!n) await wait(30); } // zweimal: Safari malt Bilder im SVG beim ersten Mal manchmal noch nicht
         const jpg = new Uint8Array(await (await new Promise(r => cv.toBlob(r, "image/jpeg", .86))).arrayBuffer());
-        const ls = links.filter(l => l.r.top >= top - 1 && l.r.bottom <= cut + 1).map(l => ({u: l.u, x: MX + l.r.left * K, w: l.r.width * K, h: l.r.height * K, y: PH - MY - (l.r.bottom - top) * K}));
+        const ls = links.filter(l => l.r.top >= top - 1 && l.r.bottom <= cut + 1).map(l => ({u: l.u, x: MX + l.r.left * K, w: l.r.width * K, h: l.r.height * K, y: PH - MT - (l.r.bottom - top) * K}));
         pages.push({jpg, w: cv.width, h: cv.height, hpx, links: ls, fuss: `${meta.fuss} · Seite ${i + 1} von ${seiten.length}`});
         meta.fortschritt?.(i + 1, seiten.length);
       }
