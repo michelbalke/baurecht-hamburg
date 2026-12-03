@@ -2860,7 +2860,7 @@ const Bericht = (() => {
     const t = await fetch(wfsUrlBbox(svc.url, type, ext, 400)).then(r => r.ok ? r.text() : "").catch(() => "");
     return t ? readGml(t).filter(f => f.geometry && /geb/i.test(f.props.gebnutzbez || "Gebaeude")) : [];
   }
-  const loadImg = (src, cors) => new Promise(res => { const i = new Image(); if (cors) i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  const loadImg = (src, cors, ms = 25000) => new Promise(res => { const i = new Image(), t = setTimeout(() => { i.src = ""; res(null); }, ms); if (cors) i.crossOrigin = "anonymous"; i.onload = () => { clearTimeout(t); res(i); }; i.onerror = () => { clearTimeout(t); res(null); }; i.src = src; }); // nie ewig warten: Stadt-Dienst hängt manchmal
 
   // ---------- Zeichnung: Grundstück, Baufenster, Gebäude mit Maßen ----------
   function sketch(plotPs, bfPs, own, others, vh) {
@@ -3743,7 +3743,7 @@ async function holeFassungen(plans) {
 async function holeServerFassungen(keys) {
   if (!CFG.server) return;
   await Promise.all(keys.map(k => {
-    if (!fassungen.has(k)) fassungen.set(k, fetch(`${CFG.server}/api/fassung/${k}`, {signal: AbortSignal.timeout(3000), cache: frisch.delete(k) ? "reload" : "default"}).then(r => r.ok ? r.json() : null).catch(() => { fassungen.delete(k); return null; }));
+    if (!fassungen.has(k)) fassungen.set(k, fetch(`${CFG.server}/api/fassung/${k}`, {signal: AbortSignal.timeout(1500), cache: frisch.delete(k) ? "reload" : "default"}).then(r => r.ok ? r.json() : null).catch(() => { fassungen.delete(k); return null; }));
     return fassungen.get(k).then(f => { if (f?.zones && !SUMMARIES[k]) SUMMARIES[k] = f; });
   }));
 }
