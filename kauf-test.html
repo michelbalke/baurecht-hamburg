@@ -4879,6 +4879,7 @@ const PRO_VIEWS = {
     <button type="button" class="ghost wide" data-pro="close">Schließen</button>`,
   frei: () => `${proHead("Bericht freigeschaltet")}
     <p class="pro-d">Der vollständige Bericht ist jetzt geöffnet. Sie können ihn hier lesen oder als PDF speichern. Auf diesem Gerät bleibt er 30 Tage freigeschaltet.</p>
+    ${kaufMail ? `<p class="pro-d"><b>Sie bekommen in Kürze eine Bestätigung per E-Mail</b>, mit Rechnung und dem Bericht als PDF. Wird der Plan gerade noch ausgelesen, kann das bis zu 30 Minuten dauern. Bitte sehen Sie auch im Spam-Ordner nach.</p>` : ""}
     <button type="button" class="wide" data-pro="pdf">Als PDF speichern</button>
     <button type="button" class="ghost wide" data-pro="close">Bericht ansehen</button>`
 };
@@ -4939,7 +4940,9 @@ function captureMap() { // erst das Bild der sichtbaren Karte, dann das scharfe 
   mapImageHi().then(u => { if (u && mine === rep) rep.img = u; }).catch(() => {});
 }
 // Vorschau-Kauf: freischalten und den vollständigen Bericht öffnen
+let kaufMail = false; // echter Kauf über den Server: Bestätigungsmail kommt
 function unlock(quiet, kauf) {
+  kaufMail = !!(kauf && kauf.id && CFG.server);
   if (quiet) { const mine = rep; setTimeout(() => { if (mine === rep) captureMap(); }, 2500); }
   else captureMap(); // Karte jetzt sichern: in den Details ist sie auf dem Handy nicht zu sehen
   bezahlt = true; body.add("bezahlt"); dmShow(); bfKeyUpdate(); // Erhaltungsbereiche nur im Bericht
