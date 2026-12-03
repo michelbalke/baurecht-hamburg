@@ -3242,7 +3242,15 @@ BT /F1 6.5 Tf 0.3 g ${(x + 11.6 * MM).toFixed(2)} ${(y - 6.6 * MM).toFixed(2)} T
   function styles() {
     let t = [...document.querySelectorAll("style")].map(s => s.textContent).join("\n");
     t = t.replace(/@media\s+print\b/g, "@media __druck").replace(/@media\s+screen\b/g, "@media print").replace(/@media __druck/g, "@media all");
-    return t + "\nbody{margin:0!important;padding:0!important;width:" + CW + "px;background:#fff!important}*{animation:none!important;transition:none!important}";
+    // Breiten-, Hover- und Zeiger-Abfragen fest auflösen (Satzbreite CW, wie am PC). Sonst rechnet das SVG-Bild mit seiner
+    // eigenen Breite (CW * S) bzw. dem Gerät und setzt anders als der Messrahmen.
+    const wahr = "(min-width: 0px)", falsch = "(max-width: 0px)";
+    t = t.replace(/\(\s*(max|min)-width\s*:\s*(\d+(?:\.\d+)?)px\s*\)/g, (m, art, n) => (art === "max" ? CW <= +n : CW >= +n) ? wahr : falsch)
+      .replace(/\(\s*hover\s*:\s*hover\s*\)|\(\s*pointer\s*:\s*fine\s*\)/g, wahr).replace(/\(\s*hover\s*:\s*none\s*\)|\(\s*pointer\s*:\s*coarse\s*\)/g, falsch);
+    // Keine eigenen Mal-Ebenen (Scroll-Container, feste Positionen, Effekte): Safari malt solche Ebenen im SVG-Bild
+    // ohne Verschiebung und Vergrößerung, dann landet der Bericht klein auf Seite 1 (iPhone, 3.12.2026).
+    return t + "\nbody{margin:0!important;padding:0!important;width:" + CW + "px;background:#fff!important}*{animation:none!important;transition:none!important;view-transition-name:none!important;will-change:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}"
+      + "html,body,.app,.side,#results{overflow:visible!important;height:auto!important;max-height:none!important;position:static!important}";
   }
   // Kopie der Seite ohne Karte, Skripte, Dialoge
   function inhalt() {
@@ -3251,7 +3259,10 @@ BT /F1 6.5 Tf 0.3 g ${(x + 11.6 * MM).toFixed(2)} ${(y - 6.6 * MM).toFixed(2)} T
     c.querySelectorAll("details").forEach(d => d.setAttribute("open", ""));
     return c;
   }
-  const svgSrc = (css, xhtml, H, top) => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(CW * S)}" height="${Math.round(CH * S)}" viewBox="0 ${top} ${CW} ${CH}"><foreignObject x="0" y="0" width="${CW}" height="${H}"><style xmlns="http://www.w3.org/1999/xhtml">${css.replace(/</g, "\\3c ")}</style>${xhtml}</foreignObject></svg>`;
+  // SVG in Größe des Messrahmens (CW x CH, damit vh-Angaben gleich bleiben), ohne viewBox: Seitenausschnitt über negativen
+  // Rand, Vergrößerung erst beim Malen auf die Leinwand. Safari wendet SVG-Verschiebung und -Vergrößerung nicht auf alle
+  // Teile des HTML im foreignObject an (eigene Mal-Ebenen); dann landete der Bericht klein auf Seite 1 (iPhone, 3.12.2026).
+  const svgSrc = (css, xhtml, H, top) => `<svg xmlns="http://www.w3.org/2000/svg" width="${CW}" height="${CH}"><foreignObject x="0" y="0" width="${CW}" height="${H}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${CW}px;background:#fff"><style>${css.replace(/</g, "\\3c ")}</style><div style="padding-top:.02px;margin-top:-${top.toFixed(2)}px">${xhtml}</div></div></foreignObject></svg>`;
   const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Seite nicht malbar")); i.src = src; });
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -3331,7 +3342,7 @@ BT /F1 6.5 Tf 0.3 g ${(x + 11.6 * MM).toFixed(2)} ${(y - 6.6 * MM).toFixed(2)} T
         const src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgSrc(css, xhtml, H, top));
         const img = await loadImg(src); try { await img.decode(); } catch { /* Safari */ }
         const cv = Object.assign(document.createElement("canvas"), {width: Math.round(CW * S), height: Math.round(hpx * S)}), ctx = cv.getContext("2d");
-        for (let n = 0; n < 2; n++) { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0); if (!n) await wait(30); } // zweimal: Safari malt Bilder im SVG beim ersten Mal manchmal noch nicht
+        for (let n = 0; n < 2; n++) { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0, CW * S, CH * S); if (!n) await wait(30); } // zweimal: Safari malt Bilder im SVG beim ersten Mal manchmal noch nicht
         const jpg = new Uint8Array(await (await new Promise(r => cv.toBlob(r, "image/jpeg", .86))).arrayBuffer());
         const ls = links.filter(l => l.r.top >= top - 1 && l.r.bottom <= cut + 1).map(l => ({u: l.u, x: MX + l.r.left * K, w: l.r.width * K, h: l.r.height * K, y: PH - MT - (l.r.bottom - top) * K}));
         pages.push({jpg, w: cv.width, h: cv.height, hpx, links: ls, fuss: `${meta.fuss} · Seite ${i + 1} von ${seiten.length}`});
