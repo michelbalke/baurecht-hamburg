@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="de">
 <head>
-<meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1c1c1e">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4879,7 +4879,7 @@ const PRO_VIEWS = {
     <button type="button" class="ghost wide" data-pro="close">Schließen</button>`,
   frei: () => `${proHead("Bericht freigeschaltet")}
     <p class="pro-d">Der vollständige Bericht ist jetzt geöffnet. Sie können ihn hier lesen oder als PDF speichern. Auf diesem Gerät bleibt er 30 Tage freigeschaltet.</p>
-    ${kaufMail ? `<p class="pro-d"><b>Sie bekommen in Kürze eine Bestätigung per E-Mail</b>, mit Rechnung und dem Bericht als PDF. Wird der Plan gerade noch ausgelesen, kann das bis zu 30 Minuten dauern. Bitte sehen Sie auch im Spam-Ordner nach.</p>` : ""}
+    ${kaufMail === "stadt" ? `<p class="pro-d"><b>Ihr Bericht kommt etwas später.</b> Die Server der Stadt Hamburg sind gerade gestört. Sobald sie wieder erreichbar sind, bekommen Sie den fertigen Bericht mit Rechnung per E-Mail. Bitte sehen Sie auch im Spam-Ordner nach.</p>` : kaufMail ? `<p class="pro-d"><b>Sie bekommen in Kürze eine Bestätigung per E-Mail</b>, mit Rechnung und dem Bericht als PDF. Wird der Plan gerade noch ausgelesen, kann das bis zu 30 Minuten dauern. Bitte sehen Sie auch im Spam-Ordner nach.</p>` : ""}
     <button type="button" class="wide" data-pro="pdf">Als PDF speichern</button>
     <button type="button" class="ghost wide" data-pro="close">Bericht ansehen</button>`
 };
@@ -4942,7 +4942,7 @@ function captureMap() { // erst das Bild der sichtbaren Karte, dann das scharfe 
 // Vorschau-Kauf: freischalten und den vollständigen Bericht öffnen
 let kaufMail = false; // echter Kauf über den Server: Bestätigungsmail kommt
 function unlock(quiet, kauf) {
-  kaufMail = !!(kauf && kauf.id && CFG.server);
+  kaufMail = kauf && kauf.id && CFG.server ? (kauf.s && kauf.s.stadt ? "stadt" : true) : false;
   if (quiet) { const mine = rep; setTimeout(() => { if (mine === rep) captureMap(); }, 2500); }
   else captureMap(); // Karte jetzt sichern: in den Details ist sie auf dem Handy nicht zu sehen
   bezahlt = true; body.add("bezahlt"); dmShow(); bfKeyUpdate(); // Erhaltungsbereiche nur im Bericht
@@ -5074,12 +5074,15 @@ async function kaufWarten(o, n = 0) {
 function ausleseHinweis(kauf) {
   const a = kauf?.s?.auslese; if (!["wartet", "laeuft"].includes(a) || druck) return;
   const c = qs("#results .procard"); if (!c || c.querySelector(".auslese")) return;
-  c.insertAdjacentHTML("beforeend", `<p class="hint auslese">Für diesen Plan gab es noch keine Kurzfassung. Wir lesen ihn gerade für Sie aus dem Originalplan aus (meist 5 bis 10 Minuten). Die Werte erscheinen dann hier, und Sie bekommen eine E-Mail mit dem PDF.</p>`);
+  const TEXT = "Für diesen Plan gab es noch keine Kurzfassung. Wir lesen ihn gerade für Sie aus dem Originalplan aus (meist 5 bis 10 Minuten). Die Werte erscheinen dann hier, und Sie bekommen eine E-Mail mit dem PDF.";
+  const STADT = "Die Server der Stadt Hamburg sind gerade gestört. Deshalb können wir Ihren Bebauungsplan im Moment nicht laden, und es dauert etwas länger. Sie müssen nichts tun: Wir versuchen es automatisch weiter. Die Werte erscheinen dann hier, und Sie bekommen eine E-Mail mit dem fertigen Bericht.";
+  const setze = st => { const h = c.querySelector(".auslese"); if (h) { h.textContent = st ? STADT : TEXT; h.classList.toggle("stadt", !!st); } };
+  c.insertAdjacentHTML("beforeend", `<p class="hint auslese"></p>`); setze(kauf.s.stadt);
   const mine = rep, key = normKey(rep.planRoh);
   const frag = () => setTimeout(async () => {
     if (mine !== rep) return;
     let s; try { s = await kaufApi(kauf.id, kauf.t); } catch { return frag(); }
-    if (["wartet", "laeuft"].includes(s.auslese)) return frag();
+    if (["wartet", "laeuft"].includes(s.auslese)) { setze(s.stadt); return frag(); }
     if (s.auslese === "fertig") { fassungen.delete(key); frisch.add(key); delete SUMMARIES[key]; queryAt(lastCoord, rep.place); }
     else c.querySelector(".auslese").textContent = "Der Plan konnte nicht automatisch ausgelesen werden. Die Angaben oben stammen aus den amtlichen Daten; den Originalplan finden Sie in den Details.";
   }, 20000);
