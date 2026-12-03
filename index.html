@@ -3159,7 +3159,7 @@ const Bericht = (() => {
     if (sg.some(x => x == null)) rows.push(["Natur- und Landschaftsschutz", na]);
     else {
       const t = [w.nsg.length && `Naturschutzgebiet ${names(w.nsg)}`, w.ffh.length && `FFH-Gebiet ${names(w.ffh)}`, w.lsg.length && `Landschaftsschutzgebiet ${names(w.lsg)}`, w.nd.length && "Naturdenkmal"].filter(Boolean);
-      rows.push(["Natur- und Landschaftsschutz", t.length ? yes(`${t.join(", ")}. Neue Gebäude, Anbauten und Fällungen brauchen hier oft eine zusätzliche Genehmigung der Naturschutzbehörde.`) : no("Kein Schutzgebiet und kein Naturdenkmal auf dem Grundstück.") + `<div class="mkslot" data-mk="lsg nsg"></div>`]);
+      rows.push(["Natur- und Landschaftsschutz", (t.length ? yes(`${t.join(", ")}. Neue Gebäude, Anbauten und Fällungen brauchen hier oft eine zusätzliche Genehmigung der Naturschutzbehörde.`) : no("Kein Schutzgebiet und kein Naturdenkmal auf dem Grundstück.")) + `<div class="mkslot" data-mk="lsg nsg"></div>`]);
     }
     // Hochwasser an der Elbe
     rows.push(["Hochwassergefährdeter Bereich Elbe", w.tide == null ? na : w.tide.length ? yes("Das Grundstück liegt im hochwassergefährdeten Bereich der Tideelbe. Bei Sturmflut kann es hier nass werden: hochwasserangepasst bauen, Keller und Heizung schützen. Infos: <a href=\"https://www.hamburg.de/hochwasser/\" target=\"_blank\" rel=\"noopener\">hamburg.de/hochwasser</a>") : no("Nicht im hochwassergefährdeten Bereich der Tideelbe.")]);
