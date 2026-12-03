@@ -1022,11 +1022,11 @@ dialog.pro[open] { animation: rise .28s var(--ease) both; }
 .skey span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; } .skey i { width: 14px; height: 10px; border-radius: 3px; box-sizing: border-box; }
 .brw svg { display: block; width: 100%; max-width: 520px; height: auto; } .brw .ax { stroke: var(--line); stroke-width: 1; } .brw svg text { fill: var(--muted); font: 11px var(--sans); }
 .brw p { margin: 6px 0 0; }
-.srk { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.3); }
+
 .ampel { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; } .a-gruen { background: #30d158; } .a-gelb { background: #ffd60a; } .a-rot { background: #ff453a; }
-.wpbar { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; } .wpbar > span { width: 64px; flex: none; }
-.wpbar i { flex: 1; min-width: 40px; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .wpbar i b { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
-.wpbar em { font-style: normal; font-weight: 600; width: 44px; text-align: right; flex: none; }
+.wpbar { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; margin: 0 0 8px; }
+.wpbar i { grid-column: 1 / -1; grid-row: 2; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .wpbar i b { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.wpbar em { font-style: normal; font-weight: 600; white-space: nowrap; }
 .card p.links { margin: 10px 0 4px; line-height: 1.6; }
 .k-plot { background: #fff4d1; border: 2px solid #d79a00; } .k-bf { background: #cfe2ff; border: 1.5px dashed #0a5fe0; } .k-own { background: #9aa0ab; border: 1px solid #5c626d; } .k-bv { background: #9b87f5; border: 1.5px solid #5b3fc4; } .k-nb { background: #e3e5ea; border: 1px solid #b9bdc6; }
 ol.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; }
@@ -3045,35 +3045,6 @@ const Bericht = (() => {
     const [art, netz, kwp, luft, erd, koll] = r.map(x => x || {});
     return {art, netz, kwp, luft, erd, koll};
   }
-  // ---------- Starkregen: Starkregengefahrenkarte (BUKEA) als Raster (WCS, 1 m, Wassertiefe in cm, ab 5 cm; 32767 = nichts verzeichnet) ----------
-  const SRI = [["sri05_wassertiefe", "Intensiver Starkregen", "SRI 5"], ["sri07_wassertiefe", "Außergewöhnlicher Starkregen", "SRI 7"], ["sri12_wassertiefe", "Extremer Starkregen", "SRI 12"]];
-  const SR_KL = [[100, "über 1 m", "#8b00a8"], [50, "50 cm bis 1 m", "#004da8"], [30, "30 bis 50 cm", "#0070ff"], [10, "10 bis 30 cm", "#73dfff"], [5, "5 bis 10 cm", "#bee8ff"]]; // Klassen und Farben der Legende der Stadt
-  const srKlasse = cm => SR_KL.find(k => cm >= k[0]);
-  async function starkregen(plotPs, ext) {
-    const x0 = Math.floor(ext[0]), y0 = Math.floor(ext[1]), x1 = Math.ceil(ext[2]), y1 = Math.ceil(ext[3]);
-    if ((x1 - x0) * (y1 - y0) > 250000) return {gross: true}; // sehr große Flächen: zu viele Rasterzellen
-    const one = async ([id, name, kurz]) => {
-      const u = GD + "wcs_starkregengefahrenkarte?" + new URLSearchParams({SERVICE: "WCS", VERSION: "2.0.1", REQUEST: "GetCoverage", COVERAGEID: id, FORMAT: "image/x-aaigrid"}) + `&SUBSET=x(${x0},${x1})&SUBSET=y(${y0},${y1})`;
-      const t = await getText(u, "Starkregen " + id); if (t == null) return null;
-      const i = t.indexOf("ncols"); if (i < 0) return null;
-      const lines = t.slice(i).split(/\r?\n/), hd = {}; let k = 0;
-      for (; k < lines.length && /^[a-z]/i.test(lines[k]); k++) { const [a, b] = lines[k].trim().split(/\s+/); hd[a.toLowerCase()] = +b; }
-      const nc = hd.ncols, nr = hd.nrows, cs = hd.cellsize || 1, xl = hd.xllcorner, yl = hd.yllcorner, nd = hd.nodata_value ?? 32767;
-      if (!nc || !nr || xl == null || yl == null) return null;
-      let max = 0, n = 0, zellen = 0;
-      for (let r = 0; r < nr; r++) {
-        const vs = (lines[k + r] || "").trim().split(/\s+/), y = yl + (nr - r - 0.5) * cs;
-        for (let c = 0; c < nc; c++) {
-          const x = xl + (c + 0.5) * cs; if (!inAny(plotPs, [x, y])) continue;
-          zellen++; const v = +vs[c]; if (!(v >= 5) || v === nd || v >= 32767) continue;
-          n++; if (v > max) max = v;
-        }
-      }
-      return {name, kurz, max, qm: n * cs * cs, zellen};
-    };
-    const r = await Promise.all(SRI.map(one));
-    return r.some(x => x == null || !x.zellen) ? null : {sz: r};
-  }
   // ---------- Besondere Prüfungen (Nov. 2026): Archäologie, Bäume, nicht bebaubare Teile laut B-Plan, Wasserschutz,
   // Bauschutzbereich Flughafen, Grundwasser und Versickerung, Flächennutzungsplan. Im Bericht immer; Funde zeigt die Übersicht schon vorher.
   const XP = "https://api.hamburg.de/datasets/v1/xplan/collections/", CRS = "http://www.opengis.net/def/crs/EPSG/0/25832";
@@ -3147,8 +3118,8 @@ const Bericht = (() => {
   const loadWissen = (plotPs, ext) => (async () => {
     const pt = plotPs[0].getInteriorPoint().getCoordinates().slice(0, 2), on = (svc, type) => gmlBox(svc, type, ext).then(fs => hitsOn(fs, plotPs));
     const SG = "HH_WFS_Schutzgebiete", FL = "HH_WFS_Fluglaermschutzzonen", SB = "HH_WFS_Siedlungsbeschraenkungsbereiche";
-    const [brw, wa, sr, lsg, nsg, nd, ffh, solar, gd, tide, t1, t2, nz, sb1, sb2] = await Promise.all([
-      bodenrichtwert(pt).catch(() => null), waerme(pt).catch(() => null), starkregen(plotPs, ext).catch(() => null),
+    const [brw, wa, lsg, nsg, nd, ffh, solar, gd, tide, t1, t2, nz, sb1, sb2] = await Promise.all([
+      bodenrichtwert(pt).catch(() => null), waerme(pt).catch(() => null),
       on(SG, "de.hh.up:nr_f_landschaftsschutzgebiet"), on(SG, "de.hh.up:nr_f_naturschutzgebiet"), on(SG, "de.hh.up:nr_f_naturdenkmal"), on(SG, "de.hh.up:nr_f_ffh_gebiet"),
       gmlBox("wfs_solarpotenzialanalyse", "de.hh.up:gebaeude", ext, 30).then(fs => fs && fs.filter(f => f.geometry && inAny(plotPs, ol.extent.getCenter(f.geometry.getExtent())))),
       on("HH_WFS_Gruendach_Foerdergebiete", "gruendach_foerdergebiete"),
@@ -3156,7 +3127,7 @@ const Bericht = (() => {
       on(FL, "de.hh.up:tsz1_area"), on(FL, "de.hh.up:tsz2_area"), on(FL, "de.hh.up:nsz_area"),
       on(SB, "de.hh.up:siedlungsplan_fluglaerm_bereich_1"), on(SB, "de.hh.up:siedlungsplan_fluglaerm_bereich_2")]);
     const so = await (sonderCache.get(ol.extent.getCenter(ext).map(Math.round).join(",")) || loadSonder(plotPs, ext).catch(() => null));
-    return {brw, wa, sr, lsg, nsg, nd, ffh, solar, gd, tide, flug: [t1, t2, nz, sb1, sb2], so};
+    return {brw, wa, lsg, nsg, nd, ffh, solar, gd, tide, flug: [t1, t2, nz, sb1, sb2], so};
   })().catch(() => null);
   const euro = v => v >= 1e6 ? fmt(Math.round(v / 1e5) / 10, 1) + " Mio. €" : m0(Math.round(v / 1000) * 1000) + " €";
   function bodenwert(werte, area) { // eine Nutzung oder fast gleiche Werte: ein Betrag; sonst Spanne
@@ -3232,17 +3203,6 @@ const Bericht = (() => {
       <p class="hint skey">${key}</p><p>${satz}</p>
       <p class="hint">Amtliche Bodenrichtwerte je Jahrgang für die Richtwertzone dieser Adresse, in € je m² Grundstück. ${fehlt.length ? `Für ${fehlt.join(", ")} gibt es keinen Wert. ` : ""}Nur Jahrgänge mit gleicher Bezugsgröße wie heute. Quelle: Gutachterausschuss für Grundstückswerte Hamburg (LGV), dl-de/by-2-0.</p></div>`;
   }
-  function srHtml(w) {
-    if (!w) return "";
-    const s = w.sr, na = `<p class="hint">Die Starkregenkarte der Stadt war gerade nicht erreichbar, bitte später neu laden.</p>`;
-    if (!s) return `<div>${na}</div>`;
-    if (s.gross) return `<div><p class="hint">Für so große Flächen werten wir die Starkregenkarte nicht aus. Sie finden sie im Geoportal der Stadt (geoportal-hamburg.de, Thema „Starkregengefahrenkarte“).</p></div>`;
-    const rows = s.sz.map(z => { const k = z.max ? srKlasse(z.max) : null;
-      return [`${z.name} (${z.kurz})`, k ? `<span class="srk" style="background:${k[2]}"></span><b>${k[1]}</b> an der tiefsten Stelle<br><span class="hint">Wasser ab 5 cm auf ca. ${m0(z.qm)} m² des Grundstücks</span>` : `Auf dem Grundstück keine Wassertiefe ab 5 cm verzeichnet.`]; });
-    const key = SR_KL.slice().reverse().map(k => `<span><i style="background:${k[2]}"></i>${k[1]}</span>`).join("");
-    return `<div>${rowsHtml(rows)}<p class="hint skey">${key}</p>
-      <p class="hint">Aus der Starkregengefahrenkarte der Stadt (Modellrechnung als Planungshilfe). Sie zeigt, wo sich bei sehr starkem Regen Wasser sammeln kann, nicht wie oft das vorkommt. Die Fläche ist aus 1-m-Rasterfeldern der Karte gezählt, darum „ca.“. Wo Wasser steht, helfen zum Beispiel erhöhte Lichtschächte und Kellereingänge und eine Rückstausicherung. Quelle: Freie und Hansestadt Hamburg, Behörde für Umwelt, Klima, Energie und Agrarwirtschaft, dl-de/by-2-0.</p></div>`;
-  }
   const AMPEL = {gruen: "Grün", gelb: "Gelb", rot: "Rot"};
   const httpsUrl = u => isUrl(u) ? u.replace(/^http:\/\//, "https://") : "";
   function waHtml(w) {
@@ -3255,9 +3215,9 @@ const Bericht = (() => {
     if (art.eignung_waermenetz || art.eignung_dezentral) rows.push(["Eignung laut Wärmeplanung", [art.eignung_waermenetz && `Wärmenetz: <b>${esc(art.eignung_waermenetz)}</b>`,
       art.eignung_dezentral && `Heizung im eigenen Haus: <b>${esc(art.eignung_dezentral)}</b>`].filter(Boolean).join("<br>")]);
     const pct = v => v != null && v !== "" && !isNaN(+v) ? Math.max(0, Math.min(100, +v)) : null, pl = pct(luft.potenzial_luftwaermepumpen), pe = pct(erd.potenzial_erdwaermepumpen);
-    const bar = (t, p) => `<span class="wpbar"><span>${t}</span><i><b style="width:${p}%"></b></i><em>${m0(p)} %</em></span>`;
-    if (pl != null || pe != null) rows.push(["Wärmepumpe", [pl != null && bar("Luft", pl), pe != null && bar("Erdwärme", pe)].filter(Boolean).join("") +
-      `<span class="hint">Anteil der Gebäude im Gebiet, die laut Stadt theoretisch damit beheizt werden könnten.</span>`]);
+    const bar = (t, p) => `<span class="wpbar"><span>${t}</span><i><b style="width:${p}%"></b></i><em>${m0(p)} von 100</em></span>`;
+    if (pl != null || pe != null) rows.push(["Wärmepumpe", [pl != null && bar("Luft-Wärmepumpe", pl), pe != null && bar("Erdwärmepumpe", pe)].filter(Boolean).join("") +
+      `<span class="hint">So viele von 100 Häusern in Ihrem Gebiet könnten laut Stadt mit dieser Art Wärmepumpe beheizt werden. 0 heißt: Hier passt sie laut Stadt kaum. Ob es bei Ihrem Haus geht, zeigt der Wärmepumpenrechner der Stadt (Link unten).</span>`]);
     if (koll.ampel) rows.push(["Erdwärme-Kollektoren", `<span class="ampel a-${esc(koll.ampel)}"></span><b>${esc(AMPEL[koll.ampel] || koll.ampel)}</b> laut Stadt${koll.nutzungsbedingung ? `<br><span class="hint">${esc(koll.nutzungsbedingung)}</span>` : ""}`]);
     if (kwp.voraussicht_waermeversorgung) rows.push(["Stand der Wärmeplanung", esc(kwp.voraussicht_waermeversorgung)]);
     if (!rows.length) return `<div><p class="hint">Für diese Lage enthält die Wärmeplanung der Stadt keine Angaben.</p></div>`;
@@ -3287,11 +3247,11 @@ const Bericht = (() => {
       <li><b>Bebauungspläne, Planzeichnungen, Baufenster (XPlanung), Erhaltungsverordnungen, Sanierungsgebiete, Siedlungsbeschränkung:</b> Freie und Hansestadt Hamburg, Behörde für Stadtentwicklung und Wohnen und Bezirksämter. ${L}.</li>
       <li><b>Flurstücke, Gebäude (ALKIS), Adressen, 3D-Stadtmodell, Gelände, Bodenrichtwerte, Solarpotenzial:</b> Freie und Hansestadt Hamburg, Landesbetrieb Geoinformation und Vermessung (LGV). ${L}.</li>
       <li><b>Denkmalschutz:</b> Freie und Hansestadt Hamburg, Denkmalschutzamt. ${L}.</li>
-      <li><b>Schutzgebiete, Hochwasser, Überschwemmungsgebiete, Starkregengefahrenkarte, Fluglärm, Gründach:</b> Freie und Hansestadt Hamburg, Behörde für Umwelt, Klima, Energie und Agrarwirtschaft. ${L}.</li>
+      <li><b>Schutzgebiete, Hochwasser, Überschwemmungsgebiete, Fluglärm, Gründach:</b> Freie und Hansestadt Hamburg, Behörde für Umwelt, Klima, Energie und Agrarwirtschaft. ${L}.</li>
       <li><b>Kommunale Wärmeplanung, Wärmenetzeignung, Wärmepumpenpotenzial, Erdwärmekollektoren:</b> Freie und Hansestadt Hamburg, Behörde für Umwelt, Klima, Energie und Agrarwirtschaft. ${L}; Eignungsprüfung: Datenlizenz Deutschland Zero 2.0 (www.govdata.de/dl-de/zero-2-0).</li>
       <li><b>Straßennamen:</b> Freie und Hansestadt Hamburg, Behörde für Verkehr und Mobilitätswende. ${L}.</li>
       <li><b>Hintergrundkarte und Stadtplan:</b> © basemap.de / BKG (2026), CC BY 4.0 (creativecommons.org/licenses/by/4.0); Datenquellen © GeoBasis-DE / BKG (2026).</li>
-    </ul><p class="ki"><b>29 amtliche Datenquellen</b> wurden für diesen Bericht automatisch ausgewertet. Die Kurzfassungen der Bebauungspläne entstehen mit Hilfe von KI und können Fehler enthalten. Verbindlich ist nur der Originalplan.</p><p class="hint">MoinPlan hat die Daten ausgewählt, auf Ihr Grundstück zugeschnitten, Flächen daraus berechnet und in eigenen Worten zusammengefasst. Werte mit „ca.“, „etwa“ oder „grob“ sind solche Überschläge zur Orientierung, keine amtlichen Angaben. Die Behörden haben diesen Bericht nicht geprüft.</p>`, "rep-x"));
+    </ul><p class="ki"><b>28 amtliche Datenquellen</b> wurden für diesen Bericht automatisch ausgewertet. Die Kurzfassungen der Bebauungspläne entstehen mit Hilfe von KI und können Fehler enthalten. Verbindlich ist nur der Originalplan.</p><p class="hint">MoinPlan hat die Daten ausgewählt, auf Ihr Grundstück zugeschnitten, Flächen daraus berechnet und in eigenen Worten zusammengefasst. Werte mit „ca.“, „etwa“ oder „grob“ sind solche Überschläge zur Orientierung, keine amtlichen Angaben. Die Behörden haben diesen Bericht nicht geprüft.</p>`, "rep-x"));
     if (!plotPs.length) return;
 
     const ext = geom.getExtent(), center = ol.extent.getCenter(ext), vh = vorhabenOf(center);
@@ -3304,8 +3264,8 @@ const Bericht = (() => {
     orig ? orig.after(cPlan) : c3d.after(cPlan);
     const cBv = vh ? mk(vh.n > 1 ? "Ihre Bauvorhaben" : "Ihr Bauvorhaben", "rep-bv") : null;
     c3d.after(cWis); // „Gut zu wissen“ direkt hinter der 3D-Ansicht
-    const cBrw = mk("Bodenrichtwert im Zeitverlauf", "rep-brw"), cSr = mk("Starkregen", "rep-sr"), cWa = mk("Heizen und Wärme", "rep-wa");
-    cWis.after(cBrw, cSr, cWa);
+    const cBrw = mk("Bodenrichtwert im Zeitverlauf", "rep-brw"), cWa = mk("Heizen und Wärme", "rep-wa");
+    cWis.after(cBrw, cWa);
     if (cBv) c3d.after(cBv); // eigenes Fenster für das gezeichnete Vorhaben, direkt hinter der 3D-Ansicht
     const done = (c, html) => { if (html) { c.classList.remove("loading"); c.querySelector("h2").nextElementSibling.outerHTML = html; } else c.remove(); };
 
@@ -3337,7 +3297,7 @@ const Bericht = (() => {
         <p class="hint">Ihre eigene Skizze aus der 3D-Ansicht, nicht vermessen. Ob das Vorhaben so gebaut werden darf, entscheidet das Bauamt, zum Beispiel nach Baufenster, Abständen zum Nachbarn und Zahl der Geschosse.</p></div>`);
     });
     const wis = (pre.wissen || loadWissen(plotPs, ext)).then(w => { done(cWis, wissenHtml(w, plot.area || plotPs.reduce((a, p) => a + p.getArea(), 0)));
-      done(cBrw, brwHtml(w)); done(cSr, srHtml(w)); done(cWa, waHtml(w)); });
+      done(cBrw, brwHtml(w)); done(cWa, waHtml(w)); });
     const planImg = pre.plan.then(url => done(cPlan, url ? `<div><img class="rimg" src="${url}" alt="Ausschnitt aus der Planzeichnung, Adresse mit rotem X markiert">
         <p class="hint">Gescannte Planzeichnung der Stadt, das rote X markiert die gesuchte Adresse. Die Zeichen erklärt die Legende im Originalplan (Link in diesem Bericht). Quelle: Freie und Hansestadt Hamburg, dl-de/by-2-0.</p></div>` : ""));
     if (pre.shotVer !== (vh?.ver ?? null)) pre.shot = null; // Foto ohne bzw. mit älterem Vorhaben: neu aufnehmen
@@ -3348,7 +3308,7 @@ const Bericht = (() => {
         <p class="hint">Gelb: Ihr Grundstück. Blau: das Baufenster aus dem Bebauungsplan${d?.bfPs.length ? "" : " (für diesen Plan liegen keine Baufenster als Daten vor)"}.${vh ? " Lila: Ihr Bauvorhaben." : ""} Grau: Gebäude aus dem 3D-Stadtmodell der Stadt Hamburg. Quelle: FHH, LGV, dl-de/by-2-0; Stadtplan © basemap.de / BKG (2026) CC BY 4.0.</p>${vh ? "" : `<p class="hint noprint">Tipp: Am Computer können Sie in der 3D-Ansicht Ihr Bauvorhaben einzeichnen. Es erscheint dann hier im Bericht.</p>`}</div>` : ""); });
 
     // Fertig, sobald alles da ist, spätestens nach 12 s. Was länger braucht (Planbild, 3D-Bild), erscheint danach von selbst.
-    const all = Promise.allSettled([sk, wis, planImg, img3d, bv]).then(() => [cSk, c3d, cWis, cBrw, cSr, cWa, cPlan, cBv].forEach(c => c?.classList.contains("loading") && c.remove()));
+    const all = Promise.allSettled([sk, wis, planImg, img3d, bv]).then(() => [cSk, c3d, cWis, cBrw, cWa, cPlan, cBv].forEach(c => c?.classList.contains("loading") && c.remove()));
     await Promise.race([all, new Promise(res => setTimeout(res, window.__repCap || 12000))]);
   }
   const neu = () => { if (pre) pre.shot = null; }; // Bauvorhaben geändert: 3D-Bild neu aufnehmen
@@ -3360,7 +3320,7 @@ const Bericht = (() => {
     const [t1, t2, nz, s1, s2] = w.flug || [];
     const hin = [w.nsg?.length && `Naturschutzgebiet ${names(w.nsg)}`, w.ffh?.length && `FFH-Gebiet ${names(w.ffh)}`, w.lsg?.length && `Landschaftsschutzgebiet ${names(w.lsg)}`, w.nd?.length && "Naturdenkmal",
       w.tide?.length && "Hochwassergefährdeter Bereich der Tideelbe", (t1?.length || t2?.length || nz?.length) && "Lärmschutzbereich des Flughafens", (s1?.length || s2?.length) && "Siedlungsbeschränkungsbereich des Flughafens",
-      ...(w.so?.funde || []), (() => { const z = w.sr?.sz?.[0]; return z?.max >= 10 ? `Starkregen: Wasser auf dem Grundstück möglich, an der tiefsten Stelle ${srKlasse(z.max)[1]} (Starkregengefahrenkarte, intensiver Starkregen)` : ""; })()].filter(Boolean);
+      ...(w.so?.funde || [])].filter(Boolean);
     return {brw, hin};
   }
   return {build, warm, neu, sonder, kurz};
@@ -4981,7 +4941,7 @@ const ICO = {
 const TITLE_ICO = {"Bitte beachten": "alert", "Mein Grundstück": "home", "Was darf ich bauen?": "ruler", "Was darf ich laut Bebauungsplan bauen?": "ruler", "Weitere Prüfungen am Grundstück": "shield",
   "Originalplan": "file", "Kurzfassung": "file", "Amtliche Werte der Stadt": "file", "Das sollten Sie wissen": "book", "Nicht in diesem Plan geregelt": "minus",
   "Gilt außerdem in ganz Hamburg": "city", "Vollständigen Bericht anfordern?": "file", "Grundstück mit Maßen": "ruler", "3D-Ansicht": "home", "Gut zu wissen vor dem Kauf": "shield", "Ausschnitt aus dem Originalplan": "file", "Nächste Schritte": "book", "Ihre zuständige Behörde": "phone", "Kein Bebauungsplan gefunden": "search",
-  "Bodenrichtwert im Zeitverlauf": "chart", "Starkregen": "drop", "Heizen und Wärme": "flame"};
+  "Bodenrichtwert im Zeitverlauf": "chart", "Heizen und Wärme": "flame"};
 const icon = n => `<span class="ico ico-${n || "info"}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[n] || ICO.info}</svg></span>`;
 function card(title, html, cls = "") { const s = document.createElement("section"); s.className = "card " + cls; s.innerHTML = (title ? `<h2>${icon(TITLE_ICO[title])}${esc(title)}</h2>` : "") + html; return s; }
 function showCard(title, msg) { body.remove("detail"); $("overview").innerHTML = ""; $("ovHinweis").hidden = true; $("overview").append(card(title, `<p class="hint">${esc(msg)}</p>`, title === "Bitte warten" ? "busy" : "")); }
