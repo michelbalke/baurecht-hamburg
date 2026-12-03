@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /zaehler/
+Disallow: /kauf-test.html
 
 Sitemap: https://moinplan.de/sitemap.xml
