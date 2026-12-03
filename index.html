@@ -4878,7 +4878,7 @@ const PRO_VIEWS = {
     <button type="button" class="ghost wide" data-pro="close">Schließen</button>`,
   frei: () => `${proHead("Bericht freigeschaltet")}
     <p class="pro-d">Der vollständige Bericht ist jetzt geöffnet. Sie können ihn hier lesen oder als PDF speichern. Auf diesem Gerät bleibt er 30 Tage freigeschaltet.</p>
-    ${kaufMail === "stadt" ? `<p class="pro-d"><b>Ihr Bericht kommt etwas später.</b> Die Server der Stadt Hamburg sind gerade gestört. Sobald sie wieder erreichbar sind, bekommen Sie den fertigen Bericht mit Rechnung per E-Mail. Bitte sehen Sie auch im Spam-Ordner nach.</p>` : kaufMail ? `<p class="pro-d"><b>Sie bekommen in Kürze eine Bestätigung per E-Mail</b>, mit Rechnung und dem Bericht als PDF. Wird der Plan gerade noch ausgelesen, kann das bis zu 30 Minuten dauern. Bitte sehen Sie auch im Spam-Ordner nach.</p>` : ""}
+    ${kaufMail === "stadt" ? `<p class="pro-d"><b>Ihr Bericht kommt etwas später.</b> Die Server der Stadt Hamburg sind gerade gestört. Sobald sie wieder erreichbar sind, bekommen Sie den fertigen Bericht mit Rechnung per E-Mail. In der Regel dauert das nur wenige Minuten, es kann aber bis zu 8 Stunden dauern. Bitte sehen Sie auch im Spam-Ordner nach.</p>` : kaufMail ? `<p class="pro-d"><b>Sie bekommen in Kürze eine Bestätigung per E-Mail</b>, mit Rechnung und dem Bericht als PDF. Wird der Plan gerade noch ausgelesen, kann das bis zu 30 Minuten dauern. Bitte sehen Sie auch im Spam-Ordner nach.</p>` : ""}
     <button type="button" class="wide" data-pro="pdf">Als PDF speichern</button>
     <button type="button" class="ghost wide" data-pro="close">Bericht ansehen</button>`
 };
@@ -5074,7 +5074,7 @@ function ausleseHinweis(kauf) {
   const a = kauf?.s?.auslese; if (!["wartet", "laeuft"].includes(a) || druck) return;
   const c = qs("#results .procard"); if (!c || c.querySelector(".auslese")) return;
   const TEXT = "Für diesen Plan gab es noch keine Kurzfassung. Wir lesen ihn gerade für Sie aus dem Originalplan aus (meist 5 bis 10 Minuten). Die Werte erscheinen dann hier, und Sie bekommen eine E-Mail mit dem PDF.";
-  const STADT = "Die Server der Stadt Hamburg sind gerade gestört. Deshalb können wir Ihren Bebauungsplan im Moment nicht laden, und es dauert etwas länger. Sie müssen nichts tun: Wir versuchen es automatisch weiter. Die Werte erscheinen dann hier, und Sie bekommen eine E-Mail mit dem fertigen Bericht.";
+  const STADT = "Die Server der Stadt Hamburg sind gerade gestört. Deshalb können wir Ihren Bebauungsplan im Moment nicht laden, und es dauert etwas länger. Sie müssen nichts tun: Wir versuchen es automatisch weiter. Die Werte erscheinen dann hier, und Sie bekommen eine E-Mail mit dem fertigen Bericht. In der Regel dauert das nur wenige Minuten, es kann aber bis zu 8 Stunden dauern.";
   const setze = st => { const h = c.querySelector(".auslese"); if (h) { h.textContent = st ? STADT : TEXT; h.classList.toggle("stadt", !!st); } };
   c.insertAdjacentHTML("beforeend", `<p class="hint auslese"></p>`); setze(kauf.s.stadt);
   const mine = rep, key = normKey(rep.planRoh);
