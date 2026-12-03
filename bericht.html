@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<title>Ihr Bericht · MoinPlan</title>
+<link rel="icon" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="recht.css">
+<style>
+.lade { display: flex; align-items: center; gap: 12px; }
+.kreis { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 3px solid var(--fill); border-top-color: var(--accent); animation: dreh 1s linear infinite; }
+@keyframes dreh { to { transform: rotate(360deg); } }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.btn.zweit { background: var(--fill); }
+#info { color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="top"><a class="home" href="./"><svg viewBox="0 0 215 213" aria-hidden="true"><path d="M0 68 117 0v73L70 100v113H0ZM135 118l80-46v141h-80Z" fill="currentColor"/></svg>MoinPlan</a><a class="back" href="./">Zur Karte</a></header>
+<main>
+<h1>Ihr Grundstücksbericht</h1>
+<div class="card">
+<p class="lade" id="lade"><span class="kreis" aria-hidden="true"></span><span id="text">Der Bericht wird geladen …</span></p>
+<p id="info" hidden></p>
+<div class="knoepfe" id="knoepfe" hidden>
+<a class="btn" id="pdf" href="#">PDF öffnen</a>
+<a class="btn zweit" id="seite" href="./">Im Browser ansehen</a>
+</div>
+</div>
+</main>
+<script>
+// Link aus der Bestätigungsmail: moinplan.de/bericht.html?kauf=<id>&t=<schlüssel>
+// Holt das PDF vom MoinPlan-Server und bietet es hier unter moinplan.de an.
+(() => {
+  const SERVER = "https://pi.tail8fde4c.ts.net"; // gleicher Wert wie "server" in index.html (betreiber.json)
+  const q = new URLSearchParams(location.search), id = q.get("kauf"), t = q.get("t");
+  const $ = i => document.getElementById(i);
+  const zeig = (text, info, fertig) => {
+    $("text").textContent = text; $("lade").querySelector(".kreis").hidden = !!fertig;
+    $("info").hidden = !info; $("info").textContent = info || "";
+  };
+  if (!id || !t || !/^[\w-]{8,40}$/.test(id)) { zeig("Dieser Link ist unvollständig.", "Bitte öffnen Sie den Link direkt aus Ihrer Bestätigungsmail.", true); return; }
+  const kaufSeite = "./?" + new URLSearchParams({ kauf: id, t });
+  $("seite").href = kaufSeite;
+  history.replaceState(null, "", location.pathname); // Schlüssel nicht in der Adresszeile stehen lassen
+  let versuch = 0;
+  const hole = async () => {
+    versuch++;
+    let r;
+    try { r = await fetch(`${SERVER}/api/kauf/${encodeURIComponent(id)}/bericht.pdf?t=${encodeURIComponent(t)}`, { cache: "no-store" }); }
+    catch (e) { r = null; }
+    if (r && r.ok) {
+      const blob = new Blob([await r.arrayBuffer()], { type: "application/pdf" });
+      const m = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || "");
+      const a = $("pdf"); a.href = URL.createObjectURL(blob); a.download = m ? m[1] : "MoinPlan-Bericht.pdf";
+      zeig("Ihr Bericht ist bereit.", "Tippen Sie auf „PDF öffnen“, um ihn anzusehen oder zu speichern.", true);
+      $("knoepfe").hidden = false;
+      return;
+    }
+    if (r && r.status === 404) { zeig("Bericht nicht gefunden.", "Der Link ist abgelaufen oder nicht vollständig. Bitte schreiben Sie uns, dann helfen wir.", true); return; }
+    // 503 = PDF wird gerade erstellt; sonst Server kurz nicht erreichbar: noch ein paar Mal versuchen
+    if (versuch < 30) {
+      zeig("Der Bericht wird gerade erstellt …", r && r.status === 503 ? "Das dauert meist nur ein paar Minuten. Diese Seite lädt ihn von selbst, sobald er fertig ist." : "Der Server antwortet gerade nicht. Wir versuchen es gleich noch einmal.");
+      setTimeout(hole, 20000); return;
+    }
+    zeig("Der Bericht ist gerade nicht abrufbar.", "Bitte versuchen Sie es später noch einmal. Im Browser können Sie ihn trotzdem ansehen.", true);
+    $("pdf").hidden = true; $("knoepfe").hidden = false;
+  };
+  hole();
+})();
+</script>
+</body>
+</html>
