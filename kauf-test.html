@@ -1639,12 +1639,14 @@ const View3D = (() => {
     close();
     const me = st = {opt, yaw: -0.35, pitch: 0.62, dist: 140, sel: -1};
     const cesiumReady = loadCesium(); // lädt parallel zu den Gebäudeangaben
+    cesiumReady.then(ok => { if (ok && st === me) me.vor = vorladen(me); }); // Gelände und 3D-Kacheln schon jetzt anfragen
     const [lon, lat] = toLonLat(opt.center), frame = enuFrame(lon, lat);
     const loc = xy => { const [a, b] = toLonLat(xy); return frame.pt(ecef(a, b, 0)); };
     const plotL = (opt.plot || []).map(r => r.map(loc));
     opt.onStatus("3D-Modell wird geladen …");
-    const B = (await gather(opt.center, R - 4)).map(b => ({...b, onPlot: plotL.some(r => inPoly(b.cx, b.cy, r))}));
+    const roh = await gather(opt.center, R - 4), B = roh.map(b => ({...b, onPlot: plotL.some(r => inPoly(b.cx, b.cy, r))}));
     if (st !== me) return;
+    if (roh.gestoert) { opt.onStatus("Die 3D-Daten der Stadt Hamburg sind gerade nicht erreichbar (Störung bei der Stadt, meist nur kurz). Bitte in ein paar Minuten noch einmal öffnen."); return; }
     if (!B.length) opt.onStatus("Für diese Stelle gibt es im 3D-Modell der Stadt keine Gebäude.");
     // Bodenhöhe: typische Sockelhöhe der Gebäude in der Nähe
     const bases = B.filter(b => Math.hypot(b.cx, b.cy) < 90).map(b => b.minZ).sort((a, b) => a - b);
@@ -1760,12 +1762,24 @@ const View3D = (() => {
     });
     return cesiumP ||= laden(new URL(CESIUM_EIGEN, location.href).href).then(ok => ok || laden(CESIUM_STADT));
   }
+  // Gelände und 3D-Kacheln (LoD3 nah, LoD2, Baufenster) gleichzeitig anfragen, schon während die Gebäudeangaben laden
+  function vorladen(me) {
+    const C = Cesium, opt = me.opt, phone = matchMedia("(max-width: 760px)").matches, fein = !phone;
+    me.nah = nahKacheln(opt.center, opt.plot || [], phone && !opt.shot ? 50 : 120);
+    const kacheln = Promise.all([
+      C.Cesium3DTileset.fromUrl(lod3Auswahl(me.nah), {maximumScreenSpaceError: fein ? 2 : 6}),
+      C.Cesium3DTileset.fromUrl(GDI3D + "LoD2/tileset.json", {preferLeaves: true, maximumScreenSpaceError: fein ? 2 : 6}),
+      // Baufenster aus dem B-Plan als halbtransparente blaue Körper (wie im 3D-Projektplaner), nur wenn auf der Karte eingeblendet
+      opt.showBf ? C.Cesium3DTileset.fromUrl(GDI3D + "Ueberbaubare_Grundstuecksflaechen/tileset.json", {maximumScreenSpaceError: phone ? 6 : 4}).catch(e => { console.warn("Baufenster 3D", e); return null; }) : null]);
+    kacheln.catch(() => {}); // Fehler meldet openCesium
+    return {kacheln, gelaende: C.CesiumTerrainProvider.fromUrl(GDI3D + "Gelaende").catch(() => new C.EllipsoidTerrainProvider())};
+  }
   async function openCesium(me, lon, lat, plot, plan) {
     const C = Cesium, opt = me.opt, phone = matchMedia("(max-width: 760px)").matches;
     const box = me.box = document.createElement("div"), credits = document.createElement("div");
     box.className = "v3cesium"; opt.el.prepend(box);
-    let terrainProvider;
-    try { terrainProvider = await C.CesiumTerrainProvider.fromUrl(GDI3D + "Gelaende"); } catch { terrainProvider = new C.EllipsoidTerrainProvider(); }
+    const vor = me.vor || vorladen(me);
+    const terrainProvider = await vor.gelaende;
     if (st !== me) return;
     const viewer = me.viewer = new C.Viewer(box, {
       baseLayer: new C.ImageryLayer(mapProvider(C)),
@@ -1784,12 +1798,8 @@ const View3D = (() => {
     scene.fog.enabled = true; scene.fog.density = 0.0002;
     // Gebäude: das genaue LoD3-Modell nur in den Kacheln rund ums Grundstück (in der Innenstadt bis 13 MB je Kachel, unkomprimiert),
     // drumherum das zehnmal kleinere LoD2-Modell. LoD2 steht sofort; sobald eine LoD3-Kachel da ist, blendet sie dort das LoD2 aus.
-    me.nah = nahKacheln(opt.center, plot, phone && !opt.shot ? 50 : 120); me.l3da = new Set();
-    const [ts, ts2, bt] = await Promise.all([
-      C.Cesium3DTileset.fromUrl(lod3Auswahl(me.nah), {maximumScreenSpaceError: fein ? 2 : 6}),
-      C.Cesium3DTileset.fromUrl(GDI3D + "LoD2/tileset.json", {preferLeaves: true, maximumScreenSpaceError: fein ? 2 : 6}),
-      // Baufenster aus dem B-Plan als halbtransparente blaue Körper (wie im 3D-Projektplaner), nur wenn auf der Karte eingeblendet
-      opt.showBf ? C.Cesium3DTileset.fromUrl(GDI3D + "Ueberbaubare_Grundstuecksflaechen/tileset.json", {maximumScreenSpaceError: phone ? 6 : 4}).catch(e => { console.warn("Baufenster 3D", e); return null; }) : null]);
+    me.l3da = new Set();
+    const [ts, ts2, bt] = await vor.kacheln;
     if (st !== me) return;
     me.tileset = ts; me.tileset2 = ts2;
     for (const t of [ts, ts2]) { t.colorBlendMode = C.Cesium3DTileColorBlendMode.MIX; t.colorBlendAmount = 0.85; scene.primitives.add(t); } // Markierung hell, Fassade bleibt erkennbar
@@ -2649,6 +2659,7 @@ const View3D = (() => {
     try { sc.requestRender(); me.viewer.render(); } catch { off(); res(""); }
     setTimeout(() => { off(); res(""); }, 4000);
   });
+  const FEHLT = "fehlt"; // Kachel kam wegen einer Störung nicht
   const tileCache = new Map(); // geladene LoD2-Kacheln (3D-Ansicht und Bericht teilen sie)
   // Gebäude aus dem 3D-Stadtmodell (LoD2) bis r Meter um die Mitte: Kennung, Angaben, Lage (Ost/Nord in Metern ab der Mitte) und Höhen
   async function gather(center, r) {
@@ -2657,9 +2668,12 @@ const View3D = (() => {
     for (let x = t0[0]; x <= t1[0]; x++) for (let y = t0[1]; y <= t1[1]; y++) urls.push(`${LOD2}${x}/${y}.b3dm`);
     const out = [];
     if (tileCache.size > 40) tileCache.clear(); // Speicher schonen
-    for (const u of urls) if (!tileCache.has(u)) tileCache.set(u, fetch(u).then(q => q.ok ? q.arrayBuffer() : null).catch(() => null));
-    for (const b of await Promise.all(urls.map(u => tileCache.get(u)))) {
-      const t = b && readB3dm(b, frame); if (!t) continue;
+    // 404 = hier keine Gebäude (merken); Störung bei der Stadt (5xx, Netz) nicht merken, damit es danach wieder geht
+    for (const u of urls) if (!tileCache.has(u)) tileCache.set(u, fetch(u).then(q => q.ok ? q.arrayBuffer() : q.status === 404 ? null : FEHLT).catch(() => FEHLT).then(b => { if (b === FEHLT) tileCache.delete(u); return b; }));
+    const bufs = await Promise.all(urls.map(u => tileCache.get(u)));
+    out.gestoert = bufs.includes(FEHLT) && !bufs.some(b => b && b !== FEHLT);
+    for (const b of bufs) {
+      const t = b && b !== FEHLT && readB3dm(b, frame); if (!t) continue;
       for (const part of t.parts) {
         const info = new Map();
         for (let k = 0; k < part.P.length / 3; k++) {
@@ -2798,7 +2812,8 @@ const Baufenster = (() => {
     for (let x = t0[0]; x <= t1[0]; x++) for (let y = t0[1]; y <= t1[1]; y++) urls.push(`${BASE}${x}/${y}.b3dm`);
     if (urls.length > 48) return [];
     const parts = await Promise.all(urls.map(u => {
-      if (!cache.has(u)) cache.set(u, fetch(u).then(r => r.ok ? r.arrayBuffer() : null).then(b => b ? read(b) : []).catch(() => { cache.delete(u); return []; }));
+      // 404 = keine Baufenster (merken); Störung bei der Stadt (5xx) nicht merken, sonst fehlen sie bis zum Neuladen
+      if (!cache.has(u)) cache.set(u, fetch(u).then(r => { if (r.ok) return r.arrayBuffer(); if (r.status !== 404) throw new Error(r.status); return null; }).then(b => b ? read(b) : []).catch(() => { cache.delete(u); return []; }));
       return cache.get(u);
     }));
     // Ein Baufenster kann über zwei Kacheln reichen und steht dann in beiden: nach ID zusammenführen
