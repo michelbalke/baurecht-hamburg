@@ -977,6 +977,7 @@ body.is3d .view3d { display: block; }
 .ov-row .ov-label small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; margin-top: 2px; }
 .ov-pro .ov-label small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; margin-top: 2px; }
 .pro-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.mailhin { margin: 2px 0 10px; font-size: 13.5px; line-height: 1.4; }
 dialog.pro { border: 0; padding: 0; background: var(--panel); color: var(--fg); border-radius: 24px; width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); box-shadow: var(--shadow-lg); overscroll-behavior: contain; }
 dialog.pro::backdrop { background: rgba(0,0,0,.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 dialog.pro[open] { animation: rise .28s var(--ease) both; }
@@ -1105,14 +1106,19 @@ ul.quellen b { color: var(--fg); font-weight: 600; }
   ul.facts { gap: 5pt; font-size: 9.5pt; } ul.facts li { border-left: 2pt solid #dfe6f3; padding-left: 8pt; } ul.facts b { font-size: 8pt; color: #555; }
   .big b, #calcOut b { font: 700 12pt/1.15 var(--sans) !important; color: #000 !important; -webkit-text-stroke: 0 !important; } .big > * > span { font-size: 7.5pt; color: #555; }
   .big > * { padding: 4pt 6pt !important; }
-  dl.rules dt { font-size: 9.5pt; padding-top: 0 !important; margin-top: 8pt !important; border-top: 0 !important; }
-  dl.rules dt:first-child { margin-top: 0 !important; } dl.rules dd { margin: 1.5pt 0 0 !important; }
-  details.more > dl.rules { padding-top: 0; border-top: 0; margin-top: 8pt; }
+  /* Regeln kompakt: Stichwort links, Text rechts, wie eine Tabelle */
+  dl.rules { display: grid !important; grid-template-columns: 30% 1fr; column-gap: 10pt; column-count: auto !important; font-size: 9pt; }
+  dl.rules :is(dt, dd) { margin: 0 !important; padding: 3.5pt 0 !important; border-top: .5pt solid #ddd !important; break-inside: avoid; }
+  dl.rules dt { font-weight: 600; color: #222; } dl.rules > :is(dt, dd):nth-child(-n+2) { border-top: 0 !important; }
+  details.more > dl.rules { padding-top: 0; border-top: 0; margin-top: 0; } details.more > dl.rules > :is(dt, dd):nth-child(-n+2) { border-top: .5pt solid #ddd !important; }
+  section.general dl.rules { font-size: 8.5pt; grid-template-columns: 22% 1fr; } section.general dl.rules dd .hint { font-size: 7.5pt; }
+  #results > section.card > h2 + * { break-before: avoid; page-break-before: avoid; }
   .rtab { font-size: 9pt; width: 100%; } .rtab th { font-weight: 600; color: #333; width: 36%; text-align: left; } .rtab :is(th, td) { padding: 3.5pt 8pt 3.5pt 0 !important; vertical-align: top; } .rtab td .hint { font-size: inherit; color: #444; }
   ol.steps { gap: 4pt; padding-left: 14pt; } ul.quellen { gap: 3pt; font-size: 8pt; padding-left: 12pt; }
   .card p.ki { font-size: 9pt; padding: 0; margin: 6pt 0; background: none !important; }
   .contact { gap: 3pt 10pt; font-size: 9.5pt; } .contact dt { font-size: 8.5pt; } dl.contact a { padding: 0; }
   .skey { font-size: 8pt; }
+  .mailhin { display: none; }
   /* Bericht: Seite 1 = Kurzfassung, danach die Details ohne Wiederholungen */
   body.report #repCover { display: block; margin: 0; padding: 0; break-after: page; page-break-after: always; }
   body.report #results > section.hero, body.report #results > section.origlinks, body.report details.more:has(.zlist), body.report .side > :is(.legal, .legal-hinweis) { display: none !important; }
@@ -3314,14 +3320,15 @@ const Bericht = (() => {
   const neu = () => { if (pre) pre.shot = null; }; // Bauvorhaben geändert: 3D-Bild neu aufnehmen
   // Für die Kurzfassung auf Seite 1: Bodenrichtwert und alles, was in den Zusatzprüfungen auffiel
   function kurz() {
-    const w = pre?.w; if (!w) return {brw: "", hin: []};
+    const w = pre?.w; if (!w) return {brw: "", hin: [], fehlt: true};
     const names = fs => [...new Set(fs.map(f => f.props.gebietsname || f.props.schutzgebiet || f.props.name).filter(Boolean))].slice(0, 1).join(", ");
     const brw = w.brw?.werte?.length ? w.brw.werte.map(v => `${m0(v.eur)} €/m² ${v.art}`).join(", ") + ` (${w.brw.y})` : "";
     const [t1, t2, nz, s1, s2] = w.flug || [];
     const hin = [w.nsg?.length && `Naturschutzgebiet ${names(w.nsg)}`, w.ffh?.length && `FFH-Gebiet ${names(w.ffh)}`, w.lsg?.length && `Landschaftsschutzgebiet ${names(w.lsg)}`, w.nd?.length && "Naturdenkmal",
       w.tide?.length && "Hochwassergefährdeter Bereich der Tideelbe", (t1?.length || t2?.length || nz?.length) && "Lärmschutzbereich des Flughafens", (s1?.length || s2?.length) && "Siedlungsbeschränkungsbereich des Flughafens",
       ...(w.so?.funde || [])].filter(Boolean);
-    return {brw, hin};
+    const fehlt = [w.brw, w.lsg, w.nsg, w.tide, ...(w.flug || []), w.so].some(x => x == null) || !!w.so && ["arch", "nb", "wsg"].some(k => w.so[k] == null);
+    return {brw, hin, fehlt};
   }
   return {build, warm, neu, sonder, kurz};
 })();
@@ -4148,7 +4155,7 @@ function renderResult(coord, placeName, plans, plot) {
       r.append(zc, calcCard(), pdfLinks(main).length ? card("Originalplan", `<p class="hint">Verbindlich ist nur der Originalplan. Hier können Sie ihn selbst ansehen:</p>${linkBtns(main)}`, "origlinks") : "",
         card("Das sollten Sie wissen", `<dl class="rules">${sum.rules.slice(0, 4).map(rl).join("")}</dl>
           ${sum.rules.length > 4 ? `<details class="more"><summary>Alle ${sum.rules.length} Regeln anzeigen</summary><dl class="rules">${sum.rules.slice(4).map(rl).join("")}</dl></details>` : ""}`),
-        card("Nicht in diesem Plan geregelt", `<ul class="plain">${li(sum.notRegulated)}</ul>`), generalCard(), src);
+        sum.notRegulated?.length ? card("Nicht in diesem Plan geregelt", `<ul class="plain">${li(sum.notRegulated)}</ul>`) : "", generalCard(), src);
       renderGlance();
       if (plot?.geometry) ladeAmtlich(main, valid, plot);
     } else {
@@ -5054,7 +5061,7 @@ function unlock(quiet, kauf) {
   else captureMap(); // Karte jetzt sichern: in den Details ist sie auf dem Handy nicht zu sehen
   bezahlt = true; body.add("bezahlt"); dmShow(); bfKeyUpdate(); // Erhaltungsbereiche nur im Bericht
   const c = qs("#results .procard");
-  if (c) c.innerHTML = `<h2>${icon("file")}Bericht als PDF</h2><p class="hint">Zum Speichern, Drucken oder Weitergeben.</p>
+  if (c) c.innerHTML = `<h2>${icon("file")}Bericht als PDF</h2><p class="hint">Zum Speichern, Drucken oder Weitergeben.</p>${kaufMail ? `<p class="mailhin"><b>Per E-Mail kommt er auch:</b> ${kaufMail === "stadt" ? "Die Server der Stadt sind gerade gestört, deshalb kann es länger dauern (meist wenige Minuten, höchstens 8 Stunden)." : "Das kann ein paar Minuten dauern."} Bitte auch im Spam-Ordner nachsehen.</p>` : ""}
     <div class="pro-btns"><button type="button" data-pro="pdf">Als PDF speichern</button></div>`;
   const o = qs("#overview .ov-pro"); // Übersicht: aus dem Angebot wird der Weg zum gekauften Bericht
   if (o) { delete o.dataset.pro; o.dataset.go = ""; o.querySelector(".ov-label").innerHTML = "Vollständiger Bericht<small>Freigeschaltet: lesen oder als PDF speichern</small>"; }
@@ -5085,7 +5092,7 @@ function prepareReport() {
     <div class="rep-kurz"><h2>Kurzfassung – Alles auf einen Blick</h2>
     <table>${row("Flurstück", esc(rep.flst || ""))}${row("Grundstücksfläche", rep.area ? (rep.areaAmtlich ? fmt(rep.area) + " m² (amtlich, Liegenschaftskataster)" : "ca. " + fmt(rep.area) + " m² (aus der Karte gerechnet)") : "")}${row("Bebauungsplan", esc(rep.plan || "") + (rep.status ? `, ${esc(rep.status)}` : ""))}${row("Denkmalschutz (laut Denkmalliste)", esc(dm))}${row("Erhaltungsgebiet (Genehmigung für Abriss oder Umbau)", esc(erh))}${row("Bodenrichtwert", esc(k.brw))}</table>
     ${tiles ? `<h3>Was darf ich laut Bebauungsplan bauen?</h3><div class="big">${tiles}</div>${/ca\. /.test(tiles) ? `<p class="rep-legal">ca. = von MoinPlan gerechnet (Grundstücksfläche mal GRZ bzw. GFZ oder Baufenster), ein Überschlag zur Orientierung.</p>` : ""}` : ""}
-    <h3>Darauf sollten Sie achten</h3>${hin.length ? `<ul class="rep-hin">${hin.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : `<p class="rep-ok">In den geprüften Daten der Stadt ist nichts Besonderes aufgefallen (Denkmal, Erhaltung, Schutzgebiete, Hochwasser, Fluglärm, Archäologie u. a.).</p>`}
+    <h3>Darauf sollten Sie achten</h3>${hin.length ? `<ul class="rep-hin">${hin.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : k.fehlt ? "" : `<p class="rep-ok">In den geprüften Daten der Stadt ist nichts Besonderes aufgefallen (Denkmal, Erhaltung, Schutzgebiete, Hochwasser, Fluglärm, Archäologie u. a.).</p>`}${k.fehlt ? `<p class="rep-ok">Einige Dienste der Stadt waren beim Erstellen nicht erreichbar. Diese Prüfungen fehlen hier, bitte im Bericht nachsehen oder beim Bezirksamt erfragen.</p>` : ""}
     ${img ? `<h3>Lage</h3><img src="${img}" alt="Kartenausschnitt">` : ""}
     ${rep.links?.length ? `<p class="rep-links"><b>Originalplan:</b> ${rep.links.map(l => `<a href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(" · ")}</p>` : ""}</div>
     <p class="rep-legal">Aus offenen Daten der Freien und Hansestadt Hamburg (dl-de/by-2-0), Karte © basemap.de / BKG (2026). Plan-Kurzfassungen mit Hilfe von KI erstellt. Keine Rechtsberatung und keine Genehmigung: Ob gebaut werden darf, entscheidet allein das Bauamt (Bezirksamt), Sicherheit gibt ein Bauvorbescheid. Ab Seite 2 folgen alle Details, am Ende die Quellen.</p>`;
@@ -5128,6 +5135,7 @@ async function klickAdresse(coord, id) {
 // Ablauf: Kauf anlegen -> Kasse des Zahlungsanbieters -> zurück mit ?kauf=…&t=… -> Server bestätigt die Zahlung -> freischalten.
 // Der Server liest den Plan aus, wenn es noch keine Kurzfassung gibt, und schickt die Bestätigungsmail mit dem PDF.
 const KAUF_URL = new URLSearchParams(location.search), druck = KAUF_URL.has("druck");
+if (druck && !window.__repCap) window.__repCap = 120000; // Server-PDF: auf langsame Stadt-Dienste länger warten als im Browser (12 s)
 let kaufOffen = null;
 const kaufApi = (id, t) => fetch(`${CFG.server}/api/kauf/${encodeURIComponent(id)}?t=${encodeURIComponent(t)}`, {cache: "no-store"}).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)));
 async function kaufStart(btn) {
@@ -5196,7 +5204,9 @@ function ausleseHinweis(kauf) {
   frag();
 }
 // Server-Druck: alles aufklappen, Deckblatt bauen und dem Druckprogramm melden, dass der Bericht fertig ist
-function druckFertig() { openDetails(); prepareReport(); body.add("report"); setTimeout(() => { window.__moinplanBericht = "fertig"; }, 1500); }
+async function druckFertig() { // Server-PDF: Karte frisch und scharf aufnehmen (Kacheln sind jetzt sicher geladen), dann drucken lassen
+  openDetails(); try { const u = await mapImageHi(); if (u) rep.img = u; } catch { /* kleines Kartenbild genügt */ }
+  prepareReport(); body.add("report"); setTimeout(() => { window.__moinplanBericht = "fertig"; }, 1500); }
 // Direktlink: …/?adresse=Rathausmarkt%201 sucht gleich los (z. B. von der Fehlerseite oder zum Teilen)
 kaufZurueck().then(k => { const a = KAUF_URL.get("adresse"); if (!k && a && a.trim()) { $("q").value = a.trim().slice(0, 120); $("searchForm").requestSubmit(); } });
 </script>
