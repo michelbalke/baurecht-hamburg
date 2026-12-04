@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#000000">
 <title>MoinPlan · Baurecht Hamburg · Bald verfügbar</title>
 <meta name="description" content="MoinPlan zeigt bald, was Sie auf Ihrem Hamburger Grundstück bauen dürfen. Start am 1. Januar 2027.">
+<script>/* Rückkehr von der Kasse (?kauf=…): Der Server schickt auf die Startseite. Vor dem Start liegt die App auf der Testkauf-Seite. */
+if (/[?&]kauf=/.test(location.search)) location.replace("kauf-test.html" + location.search + location.hash);</script>
 <link rel="icon" href="https://moinplan.de/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="https://moinplan.de/apple-touch-icon.png">
 <style>
