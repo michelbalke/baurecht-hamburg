@@ -5055,14 +5055,15 @@ const proDlg = $("pro"), proIn = $("proIn");
 const proHead = t => `<div class="pro-top"><h3 id="proH">${esc(t)}</h3><button type="button" class="ghost" data-pro="close">Schließen</button></div>${rep.place ? `<p class="pro-for">Für ${esc(rep.place)}${rep.flst ? " · Flurstück " + esc(rep.flst) : ""}</p>` : ""}`;
 const PRO_VIEWS = {
   report: (t = "Vollständiger Bericht") => `${proHead(t)}
-    <p class="pro-d">Alles zu Ihrem Grundstück in einem Bericht: Werte, Karte, Plan und Hinweise. Sofort lesen, als PDF speichern und weitergeben.</p>
+    <p class="pro-d">Ihr persönlicher Grundstücksbericht: mehr als 20 Prüfungen aus den Daten der Stadt Hamburg, in einfachen Worten erklärt. Sofort lesen, als PDF speichern und weitergeben.</p>
     <ul class="pro-list">
-      <li><b>Gezielt planen statt raten</b>Wie groß, wie hoch, wie viele Geschosse: die Werte aus dem Bebauungsplan, auf Ihr Grundstück umgerechnet.</li>
-      <li><b>Vermaßter Grundstücksplan und 3D</b>Plan Ihres Grundstücks mit Baufenster und Maßen, dazu ein 3D-Bild Ihres Grundstücks.</li>
-      <li><b>Hürden früh erkennen</b>Denkmalschutz, Erhaltungsverordnungen und Regeln für ganz Hamburg, bevor Sie Geld in eine Planung stecken.</li>
-      <li><b>Den Plan verstehen, ohne Fachwissen</b>Alle Regeln aus dem Bebauungsplan in einfachen Worten, dazu der Ausschnitt aus dem Originalbebauungsplan.</li>
-      <li><b>Gut zu wissen vor dem Kauf</b>Bodenrichtwert und grober Bodenwert, Natur- und Landschaftsschutz, Hochwasser, Fluglärm, Solar-Eignung vom Dach und die Gründachpflicht ab 2027.</li>
-      <li><b>Gut vorbereitet ins Gespräch</b>Für Architekt, Bezirksamt, Bank oder Käufer: mit nächsten Schritten, Links zu den Originalbebauungsplänen und Ihrer zuständigen Behörde.</li>
+      <li><b>Was Sie bauen dürfen, in m²</b>GRZ, GFZ, Vollgeschosse, Höhe und Baufenster aus dem Bebauungsplan, auf Ihr Grundstück umgerechnet.</li>
+      <li><b>Vermaßter Grundstücksplan und 3D</b>Ihr Grundstück mit Baufenster, Gebäuden und Maßen, dazu ein 3D-Bild. Am Computer zeichnen Sie Ihr eigenes Bauvorhaben in 3D ein.</li>
+      <li><b>Den Bebauungsplan verstehen</b>Alle Regeln in einfachen Worten, mit Ausschnitt aus dem Originalbebauungsplan und Link zum ganzen Plan.</li>
+      <li><b>Was ist das Grundstück wert?</b>Bodenrichtwert, seine Entwicklung seit 2019 als Kurve und ein grober Bodenwert für Ihre Fläche.</li>
+      <li><b>Hürden früh erkennen</b>Denkmalschutz, Erhaltungsgebiet, Natur- und Landschaftsschutz, Hochwasser, Straßen-, Schienen- und Fluglärm, Archäologie, Bäume und Wasserschutz, mit Karten der Stadt.</li>
+      <li><b>Heizen und Energie</b>Wärmenetz, Wärmepumpe und Erdwärme in Ihrem Gebiet, Solar-Eignung vom Dach und die Gründachpflicht ab 2027.</li>
+      <li><b>Gut vorbereitet ins Gespräch</b>Alles Wichtige auf Seite 1, dazu nächste Schritte und Ihre zuständige Behörde. Für Architekt, Bank, Käufer oder die Bauberatung im Bezirksamt.</li>
     </ul>
     <div class="pro-price"><span>Einmalig für dieses Grundstück<small>Kein Abo. 30 Tage auf diesem Gerät abrufbar.</small></span><b>${PRO.preis}<small>Gesamtpreis${PRO.steuer ? ". " + esc(PRO.steuer) : ""}</small></b></div>
     <label class="pro-check"><input type="checkbox" id="proOk1"><span>Ich stimme ausdrücklich zu, dass MoinPlan vor Ablauf der Widerrufsfrist mit der Bereitstellung des Berichts beginnt.</span></label>
