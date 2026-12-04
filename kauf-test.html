@@ -412,6 +412,13 @@ a { color: var(--accent); }
 .app { display: grid; grid-template-columns: minmax(350px, 470px) 1fr; gap: 18px; padding: 18px; height: 100%; }
 .side { overflow-y: auto; display: flex; flex-direction: column; gap: 14px; min-width: 0; margin: -6px; padding: 6px 6px 20px; view-transition-name: info; }
 .side > .legal { padding: 0 4px; }
+.drucklogo { display: none; }
+/* Bauvorhaben in 3D: großer lila Knopf im Bericht (nur PC) */
+.bvbtn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 12px 20px; background: var(--bv); color: #fff; font: 600 16px/1.2 var(--sans); cursor: pointer; }
+.bvbtn:hover { filter: brightness(1.08); } .bvbtn svg { width: 20px; height: 20px; flex: none; }
+#results > section.bv3d-top { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 20px; box-shadow: inset 4px 0 0 var(--bv), var(--shadow); }
+.bv3d-top b { display: block; font-size: 17px; margin-bottom: 3px; } .bv3d-top span { color: var(--muted); font-size: 14px; }
+.bv3d .bvbtn { margin: 8px 0 4px; }
 .legal-hinweis { margin: 0; padding: 0 4px; font-size: 11.5px; color: var(--muted); }
 .legal-hinweis > span { display: block; font-size: inherit; }
 .legal-hinweis > span + span { margin-top: 4px; }
@@ -1051,7 +1058,7 @@ ul.quellen b { color: var(--fg); font-weight: 600; }
 /* ---------- Merkblatt (Drucken): kompakt, höchstens drei Seiten ---------- */
 .printonly { display: none; }
 @media print {
-  @page { size: A4; margin: 12mm 13mm; }
+  @page { size: A4; margin: 0; } /* ohne Rand druckt der Browser keine eigene Kopf-/Fußzeile (Datum, Adresse); die Ränder macht .side */
   .kap { font-size: 14pt; margin: 14pt 0 6pt; break-after: avoid; } .kap span { width: 18pt; height: 18pt; font-size: 10pt; background: #1f4fa3; }
   .mkf > img { flex-basis: 62mm; width: 62mm; } .mkleg img { max-height: 22mm; }
   :root { --fg: #000; --muted: #444; --line: #bbb; --panel: #1c1c1e; --bg: #fff; --fill: transparent; --accent: #1f4fa3; --accent-fill: #eee; --plan: #c8102e; --warn: #a65b00; --ok: #17804a;
@@ -1134,6 +1141,12 @@ ul.quellen b { color: var(--fg); font-weight: 600; }
   .contact { gap: 3pt 10pt; font-size: 9.5pt; } .contact dt { font-size: 8.5pt; } dl.contact a { padding: 0; }
   .skey { font-size: 8pt; }
   .mailhin { display: none; }
+  /* Druck aus dem Browser (Michel 4.12.): Seite füllen statt verkleinert (der Bericht am PC hatte Innenabstand 50vw − 500px), Ränder selbst, auch nach jedem Seitenumbruch, Logo oben links auf jeder Seite */
+  html body .side, html body.detail .side { position: static !important; inset: auto !important; width: auto !important; max-width: none !important; padding: 0 !important; }
+  html body { margin: 0 !important; padding: 20mm 13mm 12mm !important; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .drucklogo { display: flex !important; align-items: center; gap: 6pt; position: fixed; top: 7mm; left: 13mm; color: #15202b; }
+  .drucklogo svg { width: 16pt; height: 16pt; } .drucklogo span { display: flex; flex-direction: column; gap: 1.5pt; padding-left: 6pt; border-left: .6pt solid #15202b; } .drucklogo b { font: 700 11pt/1 var(--sans); letter-spacing: -.02em; } .drucklogo small { font: 500 6pt/1 var(--sans); color: #444; }
+  #repCover .rep-brand { display: none !important; }
   /* Bericht: Seite 1 = Kurzfassung, danach die Details ohne Wiederholungen */
   body.report #repCover { display: block; margin: 0; padding: 0; break-after: page; page-break-after: always; }
   body.report #results > section.hero, body.report #results > section.origlinks, body.report details.more:has(.zlist), body.report .side > :is(.legal, .legal-hinweis) { display: none !important; }
@@ -1210,6 +1223,7 @@ header.kopf h1 small { font: 500 12.5px/1.1 var(--sans); letter-spacing: 0; colo
 <noscript><p style="margin:24px 16px;font:16px/1.5 -apple-system,Helvetica,Arial,sans-serif;color:#fff">MoinPlan braucht JavaScript, um Karte und Bebauungspläne zu zeigen. Bitte JavaScript im Browser einschalten.</p></noscript>
 <div class="statusbg" aria-hidden="true"></div>
 <div id="printHead" class="printonly"></div>
+<div class="drucklogo" aria-hidden="true"><svg viewBox="0 0 215 213"><path d="M0 68 117 0v73L70 100v113H0ZM135 118l80-46v141h-80Z" fill="currentColor"/></svg><span><b>MoinPlan</b><small>Baurecht Hamburg</small></span></div>
 <section id="repCover" class="printonly"></section>
 <dialog class="pro" id="pro" aria-labelledby="proH"><div class="pro-in" id="proIn"></div></dialog>
 <div class="backdrop" id="backdrop" hidden></div>
@@ -3414,7 +3428,7 @@ const Bericht = (() => {
     if (!pre.shot) pre.shot = dataP.then(d => shot3d(pre, d, true));
     const img3d = Promise.all([dataP, pre.shot]).then(([d, url]) => { if (!url) pre.shot = null;
       done(c3d, url ? `<div><img class="rimg" src="${url}" alt="3D-Ansicht: Grundstück gelb, Baufenster blau">
-        <p class="hint">Gelb: Ihr Grundstück. Blau: das Baufenster aus dem Bebauungsplan${d?.bfPs.length ? "" : " (für diesen Plan liegen keine Baufenster als Daten vor)"}.${vh ? " Lila: Ihr Bauvorhaben." : ""} Grau: Gebäude aus dem 3D-Stadtmodell der Stadt Hamburg. Quelle: FHH, LGV, dl-de/by-2-0; Stadtplan © basemap.de / BKG (2026) CC BY 4.0.</p><div class="noprint bv3d">${matchMedia("(min-width: 761px) and (hover: hover) and (pointer: fine)").matches ? `<button type="button" class="ghost" data-bv3d="${vh ? "" : "neu"}">${vh ? "Bauvorhaben in 3D ändern" : "Jetzt Ihr Bauvorhaben in 3D einzeichnen"}</button><p class="hint">Zeichnen Sie Anbau, Garage oder Haus direkt auf Ihr Grundstück. Es erscheint dann hier im Bericht.</p>` : `<p class="hint">Am Computer können Sie Ihr Bauvorhaben in 3D auf Ihr Grundstück zeichnen. Es erscheint dann hier im Bericht.</p>`}</div></div>` : ""); });
+        <p class="hint">Gelb: Ihr Grundstück. Blau: das Baufenster aus dem Bebauungsplan${d?.bfPs.length ? "" : " (für diesen Plan liegen keine Baufenster als Daten vor)"}.${vh ? " Lila: Ihr Bauvorhaben." : ""} Grau: Gebäude aus dem 3D-Stadtmodell der Stadt Hamburg. Quelle: FHH, LGV, dl-de/by-2-0; Stadtplan © basemap.de / BKG (2026) CC BY 4.0.</p><div class="noprint bv3d">${matchMedia("(min-width: 761px) and (hover: hover) and (pointer: fine)").matches ? `<button type="button" class="bvbtn" data-bv3d="${vh ? "" : "neu"}">${vh ? "Bauvorhaben in 3D ändern" : "Jetzt Ihr Bauvorhaben in 3D einzeichnen"}</button><p class="hint">Zeichnen Sie Anbau, Garage oder Haus direkt auf Ihr Grundstück. Es erscheint dann hier im Bericht.</p>` : `<p class="hint">Am Computer können Sie Ihr Bauvorhaben in 3D auf Ihr Grundstück zeichnen. Es erscheint dann hier im Bericht.</p>`}</div></div>` : ""); });
 
     // Fertig, sobald alles da ist, spätestens nach 12 s. Was länger braucht (Planbild, 3D-Bild), erscheint danach von selbst.
     const all = Promise.allSettled([sk, wis, mkP, planImg, img3d, bv]).then(() => [cSk, c3d, cWis, cBrw, cWa, cPlan, cBv].forEach(c => c?.classList.contains("loading") && c.remove()));
@@ -3463,7 +3477,7 @@ BT /F1 6.5 Tf 0.3 g ${(x + 11.6 * MM).toFixed(2)} ${(y - 6.6 * MM).toFixed(2)} T
       .replace(/\(\s*hover\s*:\s*hover\s*\)|\(\s*pointer\s*:\s*fine\s*\)/g, wahr).replace(/\(\s*hover\s*:\s*none\s*\)|\(\s*pointer\s*:\s*coarse\s*\)/g, falsch);
     // Keine eigenen Mal-Ebenen (Scroll-Container, feste Positionen, Effekte): Safari malt solche Ebenen im SVG-Bild
     // ohne Verschiebung und Vergrößerung, dann landet der Bericht klein auf Seite 1 (iPhone, 3.12.2026).
-    return t + "\nbody{margin:0!important;padding:0!important;width:" + CW + "px;background:#fff!important}*{animation:none!important;transition:none!important;view-transition-name:none!important;will-change:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}"
+    return t + "\nbody{margin:0!important;padding:0!important;width:" + CW + "px;background:#fff!important}html body{padding:0!important}html body .side,html body.detail .side{padding:0!important}.drucklogo{display:none!important}#repCover .rep-brand{display:flex!important}*{animation:none!important;transition:none!important;view-transition-name:none!important;will-change:auto!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}"
       + "html,body,.app,.side,#results{overflow:visible!important;height:auto!important;max-height:none!important;position:static!important}";
   }
   // Kopie der Seite ohne Karte, Skripte, Dialoge
@@ -4829,6 +4843,13 @@ const bvHinweisZeigen = () => { $("bvHinweis").hidden = !bezahlt || !bvDesktop()
 on("bvHinweis", "click", () => { bvAuto = "rechteck"; open3d(); bvStart("rechteck"); });
 // Aus dem Bericht im Browser: „Jetzt Ihr Bauvorhaben in 3D einzeichnen“ (neu = gleich mit dem Rechteck anfangen, sonst vorhandene Vorhaben zeigen)
 document.addEventListener("click", e => { const b = e.target.closest("[data-bv3d]"); if (!b || !bezahlt) return; e.preventDefault(); bvAusBericht = side.scrollTop; body.remove("detail"); if (b.dataset.bv3d === "neu") bvAuto = "rechteck"; open3d(); if (b.dataset.bv3d === "neu") bvStart("rechteck"); });
+// Oben im gekauften Bericht (nur PC): deutlicher Hinweis aufs Bauvorhaben in 3D (Michel 4.12.)
+function bvOben() {
+  if (!bvDesktop() || qs("#results .bv3d-top")) return;
+  const n = (lastPlot && typeof View3D !== "undefined" && View3D.vorhaben()?.n) || 0;
+  const nach = qs("#results > section.hero"); // unter Planname und Adresse, sonst ganz oben
+  (nach || $("results")).insertAdjacentHTML(nach ? "afterend" : "afterbegin", `<section class="card bv3d-top noprint"><div><b>${n ? "Ihr Bauvorhaben in 3D" : "Neu: Ihr Bauvorhaben in 3D"}</b><span>Zeichnen Sie Anbau, Garage oder Haus direkt auf Ihr Grundstück. Es erscheint dann hier im Bericht.</span></div><button type="button" class="bvbtn" data-bv3d="${n ? "" : "neu"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8l-9-5-9 5v8l9 5 9-5Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>${n ? "Bauvorhaben in 3D ändern" : "Jetzt Ihr Bauvorhaben in 3D einzeichnen"}</button></section>`);
+}
 let bvAusBericht = null; // Bericht (am PC ganzer Bildschirm) liegt sonst über der 3D-Ansicht; beim Schließen zurück an dieselbe Stelle
 // Tastatur wie in CAD-Programmen: R Rechteck, L Vieleck, Zahlen = Maße, Enter, Rücktaste, Esc, Entf
 document.addEventListener("keydown", e => {
@@ -5184,7 +5205,7 @@ function unlock(quiet, kauf) {
   if (o) { delete o.dataset.pro; o.dataset.go = ""; o.querySelector(".ov-label").innerHTML = "Vollständiger Bericht<small>Freigeschaltet: lesen oder als PDF speichern</small>"; }
   if (!quiet && !body.contains("detail")) openDetail("");
   rep.ready = false; const mine = rep;
-  Bericht.build($("results"), lastPlot, rep).catch(() => {}).then(() => { mine.ready = true; if (mine === rep) { document.querySelectorAll('[data-pro="pdf"]').forEach(b => { b.disabled = false; b.textContent = "Als PDF speichern"; }); if (druck) druckFertig(); } });
+  Bericht.build($("results"), lastPlot, rep).catch(() => {}).then(() => { mine.ready = true; if (mine === rep) { bvOben(); document.querySelectorAll('[data-pro="pdf"]').forEach(b => { b.disabled = false; b.textContent = "Als PDF speichern"; }); if (druck) druckFertig(); } });
   remember(kauf); ausleseHinweis(kauf);
   if (!quiet) proView("frei");
   document.querySelectorAll('[data-pro="pdf"]').forEach(b => { b.disabled = !rep.ready; if (!rep.ready) b.textContent = "Bericht wird fertiggestellt …"; });
