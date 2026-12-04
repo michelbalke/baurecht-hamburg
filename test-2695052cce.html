@@ -3320,7 +3320,7 @@ const Bericht = (() => {
     if (art.eignung_waermenetz || art.eignung_dezentral) rows.push(["Eignung laut Wärmeplanung", [art.eignung_waermenetz && `Wärmenetz: <b>${esc(art.eignung_waermenetz)}</b>`,
       art.eignung_dezentral && `Heizung im eigenen Haus: <b>${esc(art.eignung_dezentral)}</b>`].filter(Boolean).join("<br>")]);
     const pct = v => v != null && v !== "" && !isNaN(+v) ? Math.max(0, Math.min(100, +v)) : null, pl = pct(luft.potenzial_luftwaermepumpen), pe = pct(erd.potenzial_erdwaermepumpen);
-    const bar = (t, p) => `<span class="wpbar"><span>${t}</span><i><b style="width:${p}%"></b></i><em>${m0(p)} von 100 Gebäuden</em></span>`;
+    const bar = (t, p) => `<span class="wpbar"><span>${p > 0 ? `<b>Ca. ${m0(p)}\u00a0%</b> der Gebäude im Gebiet könnten eine ${t} nutzen` : `<b>Keine</b> Gebäude im Gebiet könnten laut Karte eine ${t} nutzen`}</span><i><b style="width:${p}%"></b></i></span>`;
     const rech = httpsUrl(luft.link_waermepumpenrechner || erd.link_waermepumpenrechner);
     if (pl != null || pe != null) rows.push(["Wärmepumpe", [pl != null && bar("Luft-Wärmepumpe", pl), pe != null && bar("Erdwärmepumpe", pe)].filter(Boolean).join("") +
       `<span class="hint">Angabe aus der Wärmepumpen-Potenzialkarte der Stadt Hamburg. Sie schätzt, wie viele von 100 Gebäuden in Ihrem Gebiet theoretisch mit dieser Art Wärmepumpe beheizt werden könnten. Der Wert gilt für das ganze Gebiet, nicht für Ihr Haus. Laut Stadt kann eine Wärmepumpe auch bei einem niedrigen Wert bei Ihnen möglich sein. ${rech ? `Für Ihr eigenes Haus gibt der <a href="${esc(rech)}" target="_blank" rel="noopener">Wärmepumpenrechner der Stadt</a> eine erste Einschätzung.` : ""} Sicher klärt das nur ein Fachbetrieb vor Ort.</span>`]);
