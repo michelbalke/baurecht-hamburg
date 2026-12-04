@@ -3395,7 +3395,7 @@ const Bericht = (() => {
     if (!pre.shot) pre.shot = dataP.then(d => shot3d(pre, d, true));
     const img3d = Promise.all([dataP, pre.shot]).then(([d, url]) => { if (!url) pre.shot = null;
       done(c3d, url ? `<div><img class="rimg" src="${url}" alt="3D-Ansicht: Grundstück gelb, Baufenster blau">
-        <p class="hint">Gelb: Ihr Grundstück. Blau: das Baufenster aus dem Bebauungsplan${d?.bfPs.length ? "" : " (für diesen Plan liegen keine Baufenster als Daten vor)"}.${vh ? " Lila: Ihr Bauvorhaben." : ""} Grau: Gebäude aus dem 3D-Stadtmodell der Stadt Hamburg. Quelle: FHH, LGV, dl-de/by-2-0; Stadtplan © basemap.de / BKG (2026) CC BY 4.0.</p>${vh ? "" : `<p class="hint noprint">Tipp: Am Computer können Sie in der 3D-Ansicht Ihr Bauvorhaben einzeichnen. Es erscheint dann hier im Bericht.</p>`}</div>` : ""); });
+        <p class="hint">Gelb: Ihr Grundstück. Blau: das Baufenster aus dem Bebauungsplan${d?.bfPs.length ? "" : " (für diesen Plan liegen keine Baufenster als Daten vor)"}.${vh ? " Lila: Ihr Bauvorhaben." : ""} Grau: Gebäude aus dem 3D-Stadtmodell der Stadt Hamburg. Quelle: FHH, LGV, dl-de/by-2-0; Stadtplan © basemap.de / BKG (2026) CC BY 4.0.</p><div class="noprint bv3d">${matchMedia("(min-width: 761px) and (hover: hover) and (pointer: fine)").matches ? `<button type="button" class="ghost" data-bv3d="${vh ? "" : "neu"}">${vh ? "Bauvorhaben in 3D ändern" : "Jetzt Ihr Bauvorhaben in 3D einzeichnen"}</button><p class="hint">Zeichnen Sie Anbau, Garage oder Haus direkt auf Ihr Grundstück. Es erscheint dann hier im Bericht.</p>` : `<p class="hint">Am Computer können Sie Ihr Bauvorhaben in 3D auf Ihr Grundstück zeichnen. Es erscheint dann hier im Bericht.</p>`}</div></div>` : ""); });
 
     // Fertig, sobald alles da ist, spätestens nach 12 s. Was länger braucht (Planbild, 3D-Bild), erscheint danach von selbst.
     const all = Promise.allSettled([sk, wis, mkP, planImg, img3d, bv]).then(() => [cSk, c3d, cWis, cBrw, cWa, cPlan, cBv].forEach(c => c?.classList.contains("loading") && c.remove()));
@@ -4203,7 +4203,7 @@ const linkBtns = p => `<div class="linkbtns">${pdfLinks(p).map(l => `<a class="b
 const li = a => a.map(x => `<li>${esc(x)}</li>`).join("");
 function renderResult(coord, placeName, plans, plot) {
   lastPlot = plot;
-  bezahlt = false; body.remove("bezahlt"); // Kauf gilt je Grundstück
+  bezahlt = false; body.remove("bezahlt"); $("bvHinweis").hidden = true; // Kauf gilt je Grundstück
   const r = $("results"), first = !body.contains("has-result"); r.innerHTML = "";
   body.add("has-result"); body.remove("detail"); placeSearch(true); dmShow(); boundsLayer.changed();
   r.append(Object.assign(document.createElement("div"), {className: "backbar noprint", innerHTML: `<button type="button" class="ghost" id="backBtn">‹ Zurück zur Übersicht</button>`}));
@@ -4702,7 +4702,7 @@ function v3GlasPanel() {
     ${gs ? `<p class="glgs"><b>Gerechnet wird mit Geschossen.</b> Der Plan begrenzt hier die Zahl der Vollgeschosse, nicht die Höhe in Metern. Wir zeigen ca. 3 m je Geschoss (gestrichelte Oberkante). Höhere Geschosse und ein Dach ohne Vollgeschoss können erlaubt sein.</p>`
       : `<p>Glaskasten = Baufenster auf Ihrem Grundstück × Höhe laut Plan.${meter && g.boxen.some(x => x.art === "wand") ? " Ein Dach darf über die Traufhöhe hinaus." : ""}</p>`}
     ${n ? `<div class="glst${nurPruefen ? " gelb" : rot.length ? " rot" : ""}">${rot.includes("seite") ? "Rot: ragt aus dem Baufenster" : rot.includes("hoch") ? "Rot: höher als im Plan erlaubt" : nurPruefen ? "Gelb: Höhe prüfen. Höher als ca. 3 m je Geschoss." : n > 1 ? "Ihre Vorhaben passen hinein" : "Ihr Vorhaben passt hinein"}</div>`
-      : `<p>${bvDesktop() ? "Zeichnen Sie ein Vorhaben. Ragt es heraus, wird es rot." : "Ein Vorhaben können Sie am PC einzeichnen."}</p>`}
+      : `<p>${!bezahlt ? "Mit dem vollständigen Bericht können Sie am PC ein Vorhaben einzeichnen." : bvDesktop() ? "Zeichnen Sie ein Vorhaben. Ragt es heraus, wird es rot." : "Ein Vorhaben können Sie am PC einzeichnen."}</p>`}
     <p>Richtwert. Verbindlich ist der Plan.</p>`;
 }
 View3D.onGlas = g => { v3Glas = g; v3GlasPanel(); };
@@ -4714,14 +4714,14 @@ function v3IntroZeigen(immer) {
   const pc = bvDesktop(), L = [
     [IC('<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>'), "Drehen", pc ? "Linke Maustaste gedrückt halten und ziehen." : "Mit einem Finger ziehen."],
     [IC('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/>'), "Zoomen und verschieben", pc ? "Mausrad zoomt, rechte Maustaste verschiebt." : "Zwei Finger auseinander, zusammen oder gemeinsam ziehen."],
-    ...(pc ? [[IC('<rect x="4" y="6" width="16" height="12" rx="1"/><circle cx="4" cy="6" r="1.6" fill="currentColor"/><circle cx="20" cy="18" r="1.6" fill="currentColor"/>'), "Zeichnen", "Links „Rechteck“ wählen und zwei Ecken auf den Boden klicken."]] : []),
+    ...(pc && bezahlt ? [[IC('<rect x="4" y="6" width="16" height="12" rx="1"/><circle cx="4" cy="6" r="1.6" fill="currentColor"/><circle cx="20" cy="18" r="1.6" fill="currentColor"/>'), "Zeichnen", "Links „Rechteck“ wählen und zwei Ecken auf den Boden klicken."]] : []),
     ...(pc ? [[IC('<circle cx="12" cy="4.5" r="2"/><path d="M12 8v7M9 21l3-6 3 6M7.5 11.5 12 9l4.5 2.5"/>'), "Umsehen wie vor Ort", "Rechts die Person wählen und auf den Boden setzen. Dann sehen Sie alles auf Augenhöhe und gehen über weiße Punkte."]] : []),
     [IC('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>'), "Sonne und Schatten", "Rechts die Sonne wählen, dann Uhrzeit und Jahreszeit einstellen."]];
   $("v3introL").innerHTML = L.map(([i, t, d]) => `<li>${i}<span><b>${t}</b>${d}</span></li>`).join("");
   $("v3intro").hidden = false; $("v3tip").hidden = true;
   setTimeout(() => $("v3introGo").focus(), 50);
 }
-on("v3introGo", "click", () => { $("v3intro").hidden = true; bvMerk("moinplan-3d-intro", "1"); if (!bvMerk("moinplan-bv") && !bvLast?.count && bvDesktop()) $("v3tip").hidden = false; });
+on("v3introGo", "click", () => { $("v3intro").hidden = true; bvMerk("moinplan-3d-intro", "1"); if (!bvMerk("moinplan-bv") && !bvLast?.count && bvDesktop() && bezahlt) $("v3tip").hidden = false; });
 on("v3hilfe", "click", () => v3IntroZeigen(true));
 // Bauvorhaben zeichnen (nur PC), bedient wie ein CAD-Programm: Werkzeugleiste links, Statuszeile mit Maßfeld unten, Eigenschaften rechts.
 // Unten in der Mitte steht live die Grundfläche des Vorhabens.
@@ -4754,7 +4754,7 @@ function bvHint(d) {
 }
 View3D.onHover = h => { bvHover = h; if (bvLast) bvHint(bvLast); };
 View3D.onDraw = d => {
-  if (!d) { ["v3tools", "v3stat", "v3props", "v3tip", "v3bil"].forEach(i => $(i).hidden = true); $("view3d").classList.remove("drawing"); return; }
+  if (!d || !bezahlt) { ["v3tools", "v3stat", "v3props", "v3tip", "v3bil"].forEach(i => $(i).hidden = true); $("view3d").classList.remove("drawing"); return; } // Zeichnen nur mit gekauftem Bericht (Michel 4.12.)
   bvLast = d; bvHat = d.count > 0;
   $("v3tools").hidden = false;
   document.querySelectorAll("#v3tools [data-tool]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tool === "auswahl" ? !!(d.on && !d.tool) : d.tool === b.dataset.tool)));
@@ -4806,9 +4806,11 @@ on("v3dreh", "click", () => View3D.draw.form({dreh: ((+bvLast?.form?.dreh || 0) 
 $("v3vcb").addEventListener("input", e => View3D.draw.vcb(e.target.value));
 $("v3vcb").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (View3D.draw.typed(e.target.value)) e.target.value = ""; e.target.blur(); } });
 // Hinweis auf der Karte (nur PC): bis man das Zeichnen einmal benutzt hat
-const bvHinweisZeigen = () => { $("bvHinweis").hidden = !bvDesktop() || !!bvMerk("moinplan-bv"); };
-bvHinweisZeigen();
+const bvHinweisZeigen = () => { $("bvHinweis").hidden = !bezahlt || !bvDesktop() || !!bvMerk("moinplan-bv"); }; // erst nach dem Kauf (unlock), vorher bleibt er versteckt
 on("bvHinweis", "click", () => { bvAuto = "rechteck"; open3d(); bvStart("rechteck"); });
+// Aus dem Bericht im Browser: „Jetzt Ihr Bauvorhaben in 3D einzeichnen“ (neu = gleich mit dem Rechteck anfangen, sonst vorhandene Vorhaben zeigen)
+document.addEventListener("click", e => { const b = e.target.closest("[data-bv3d]"); if (!b || !bezahlt) return; e.preventDefault(); bvAusBericht = side.scrollTop; body.remove("detail"); if (b.dataset.bv3d === "neu") bvAuto = "rechteck"; open3d(); if (b.dataset.bv3d === "neu") bvStart("rechteck"); });
+let bvAusBericht = null; // Bericht (am PC ganzer Bildschirm) liegt sonst über der 3D-Ansicht; beim Schließen zurück an dieselbe Stelle
 // Tastatur wie in CAD-Programmen: R Rechteck, L Vieleck, Zahlen = Maße, Enter, Rücktaste, Esc, Entf
 document.addEventListener("keydown", e => {
   if (!body.contains("is3d") || $("v3tools").hidden || e.target.matches("input, textarea, select") || e.metaKey && e.key !== "z" || e.altKey) return;
@@ -4834,6 +4836,8 @@ async function close3dUi() {
   const vh = lastPlot && View3D.vorhaben();
   if (bezahlt && lastPlot && (vh?.ver ?? null) !== (rep.bvVer ?? null)) { Bericht.neu(); unlock(true); }
   bvHinweisZeigen();
+  if (bvAusBericht != null && bezahlt) { const y = bvAusBericht; body.add("detail"); requestAnimationFrame(() => { side.scrollTop = y; }); }
+  bvAusBericht = null;
 }
 
 
@@ -5055,15 +5059,15 @@ const proDlg = $("pro"), proIn = $("proIn");
 const proHead = t => `<div class="pro-top"><h3 id="proH">${esc(t)}</h3><button type="button" class="ghost" data-pro="close">Schließen</button></div>${rep.place ? `<p class="pro-for">Für ${esc(rep.place)}${rep.flst ? " · Flurstück " + esc(rep.flst) : ""}</p>` : ""}`;
 const PRO_VIEWS = {
   report: (t = "Vollständiger Bericht") => `${proHead(t)}
-    <p class="pro-d">Ihr persönlicher Grundstücksbericht: mehr als 20 Prüfungen aus den Daten der Stadt Hamburg, in einfachen Worten erklärt. Sofort lesen, als PDF speichern und weitergeben.</p>
+    <p class="pro-d">Alles zu Ihrem Grundstück in einem Bericht: Werte, Karte, Plan und Hinweise. Sofort lesen, als PDF speichern und weitergeben.</p>
     <ul class="pro-list">
-      <li><b>Die Werte aus dem Bebauungsplan</b>GRZ, GFZ, Vollgeschosse und Baufenster, wie im Plan angegeben, dazu eine grobe Umrechnung auf Ihre Grundstücksfläche zur Orientierung.</li>
-      <li><b>Vermaßter Grundstücksplan und 3D</b>Ihr Grundstück mit Baufenster, Gebäuden und Maßen, dazu ein 3D-Bild. Am Computer zeichnen Sie Ihr eigenes Bauvorhaben in 3D ein.</li>
-      <li><b>Den Bebauungsplan verstehen</b>Alle Regeln in einfachen Worten, mit Ausschnitt aus dem Originalbebauungsplan und Link zum ganzen Plan.</li>
-      <li><b>Was ist das Grundstück wert?</b>Bodenrichtwert, seine Entwicklung seit 2019 als Kurve und ein grober Bodenwert für Ihre Fläche.</li>
-      <li><b>Hürden früh erkennen</b>Denkmalschutz, Erhaltungsgebiet, Natur- und Landschaftsschutz, Hochwasser, Straßen-, Schienen- und Fluglärm, Archäologie, Bäume und Wasserschutz, mit Karten der Stadt.</li>
-      <li><b>Heizen und Energie</b>Wärmenetz, Wärmepumpe und Erdwärme in Ihrem Gebiet, Solar-Eignung vom Dach und die Gründachpflicht ab 2027.</li>
-      <li><b>Gut vorbereitet ins Gespräch</b>Alles Wichtige auf Seite 1, dazu nächste Schritte und Ihre zuständige Behörde. Für Architekt, Bank, Käufer oder die Bauberatung im Bezirksamt.</li>
+      <li><b>Gezielt planen statt raten</b>Wie groß, wie hoch, wie viele Geschosse: die Werte aus dem Bebauungsplan, auf Ihr Grundstück umgerechnet.</li>
+      <li><b>Vermaßter Grundstücksplan und 3D</b>Skizze mit Baufenster und Maßen, dazu ein 3D-Bild Ihres Grundstücks. Am Computer können Sie Ihr Bauvorhaben in 3D einzeichnen.</li>
+      <li><b>Hürden früh erkennen</b>Denkmalschutz, Erhaltungsverordnungen und Regeln für ganz Hamburg, bevor Sie Geld in eine Planung stecken.</li>
+      <li><b>Den Plan verstehen, ohne Fachwissen</b>Alle Regeln aus dem Bebauungsplan in einfachen Worten, dazu der Ausschnitt aus dem Originalbebauungsplan.</li>
+      <li><b>Gut zu wissen vor dem Kauf</b>Bodenrichtwert mit Verlauf der letzten Jahre, Natur- und Landschaftsschutz, Hochwasser, Straßen-, Schienen- und Fluglärm, dazu Karten der Stadt.</li>
+      <li><b>Hinweise zu Heizen und Energie</b>Wärmenetz, Wärmepumpe und Erdwärme in Ihrem Gebiet, Solar-Eignung vom Dach und die Gründachpflicht ab 2027.</li>
+      <li><b>Gut vorbereitet ins Gespräch</b>Für Architekt, Bezirksamt, Bank oder Käufer: das Wichtigste auf Seite 1, nächste Schritte, Links zu den Originalbebauungsplänen und Ihre zuständige Behörde.</li>
     </ul>
     <div class="pro-price"><span>Einmalig für dieses Grundstück<small>Kein Abo. 30 Tage auf diesem Gerät abrufbar.</small></span><b>${PRO.preis}<small>Gesamtpreis${PRO.steuer ? ". " + esc(PRO.steuer) : ""}</small></b></div>
     <label class="pro-check"><input type="checkbox" id="proOk1"><span>Ich stimme ausdrücklich zu, dass MoinPlan vor Ablauf der Widerrufsfrist mit der Bereitstellung des Berichts beginnt.</span></label>
@@ -5153,7 +5157,7 @@ function unlock(quiet, kauf) {
   kaufMail = kauf && kauf.id && CFG.server ? (kauf.s && kauf.s.stadt ? "stadt" : true) : false;
   if (quiet) { const mine = rep; setTimeout(() => { if (mine === rep) captureMap(); }, 2500); }
   else captureMap(); // Karte jetzt sichern: in den Details ist sie auf dem Handy nicht zu sehen
-  bezahlt = true; body.add("bezahlt"); dmShow(); bfKeyUpdate(); // Erhaltungsbereiche nur im Bericht
+  bezahlt = true; body.add("bezahlt"); dmShow(); bfKeyUpdate(); bvHinweisZeigen(); // Erhaltungsbereiche und Bauvorhaben zeichnen nur mit Bericht
   const c = qs("#results .procard");
   if (c) c.innerHTML = `<h2>${icon("file")}Bericht als PDF</h2><p class="hint">Zum Speichern, Drucken oder Weitergeben.</p>${kaufMail ? `<p class="mailhin"><b>Per E-Mail kommt er auch:</b> ${kaufMail === "stadt" ? "Die Server der Stadt sind gerade gestört, deshalb kann es länger dauern (meist wenige Minuten, höchstens 8 Stunden)." : "Das kann ein paar Minuten dauern."} Bitte auch im Spam-Ordner nachsehen.</p>` : ""}
     <div class="pro-btns"><button type="button" data-pro="pdf">Als PDF speichern</button></div>`;
