@@ -5197,7 +5197,8 @@ async function makeReport() {
 const openDetails = () => document.querySelectorAll("#results details").forEach(x => x.open = true);
 // auch beim Drucken über das Browser-Menü (Strg+P, Teilen > Drucken): alles aufklappen, Kopfzeile setzen
 window.addEventListener("beforeprint", () => { openDetails(); if (bezahlt) prepareReport(); $("printHead").textContent = bezahlt ? "" : "MoinPlan: Den vollständigen Bericht können Sie auf der Website anfordern."; });
-map.on("singleclick", ev => { if (!draw && !tm) { curPlace = null; const id = queryId + 1; queryAt(ev.coordinate, "Punkt in der Karte").then(() => klickAdresse(ev.coordinate, id)); } });
+map.on("singleclick", ev => { if (blattAn() && blattOffen) { setBlatt(false); return; } // Handy: Blatt offen, erster Tipp auf die Karte klappt nur zu
+  if (!draw && !tm) { curPlace = null; const id = queryId + 1; queryAt(ev.coordinate, "Punkt in der Karte").then(() => klickAdresse(ev.coordinate, id)); } });
 // Grundstück per Klick geöffnet: Hausadresse dazu suchen (Hauskoordinaten der Stadt, bevorzugt auf dem Grundstück) und ins Suchfeld schreiben
 async function klickAdresse(coord, id) {
   if (id !== queryId) return;
