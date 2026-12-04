@@ -3302,16 +3302,17 @@ const Bericht = (() => {
     if (art.eignung_waermenetz || art.eignung_dezentral) rows.push(["Eignung laut Wärmeplanung", [art.eignung_waermenetz && `Wärmenetz: <b>${esc(art.eignung_waermenetz)}</b>`,
       art.eignung_dezentral && `Heizung im eigenen Haus: <b>${esc(art.eignung_dezentral)}</b>`].filter(Boolean).join("<br>")]);
     const pct = v => v != null && v !== "" && !isNaN(+v) ? Math.max(0, Math.min(100, +v)) : null, pl = pct(luft.potenzial_luftwaermepumpen), pe = pct(erd.potenzial_erdwaermepumpen);
-    const bar = (t, p) => `<span class="wpbar"><span>${t}</span><i><b style="width:${p}%"></b></i><em>${m0(p)} von 100</em></span>`;
+    const bar = (t, p) => `<span class="wpbar"><span>${t}</span><i><b style="width:${p}%"></b></i><em>${m0(p)} von 100 Gebäuden</em></span>`;
+    const rech = httpsUrl(luft.link_waermepumpenrechner || erd.link_waermepumpenrechner);
     if (pl != null || pe != null) rows.push(["Wärmepumpe", [pl != null && bar("Luft-Wärmepumpe", pl), pe != null && bar("Erdwärmepumpe", pe)].filter(Boolean).join("") +
-      `<span class="hint">So viele von 100 Häusern in Ihrem Gebiet könnten laut Stadt mit dieser Art Wärmepumpe beheizt werden. 0 heißt: Hier passt sie laut Stadt kaum. Ob es bei Ihrem Haus geht, zeigt der Wärmepumpenrechner der Stadt (Link unten).</span>`]);
+      `<span class="hint">Angabe aus der Wärmepumpen-Potenzialkarte der Stadt Hamburg. Sie schätzt, wie viele von 100 Gebäuden in Ihrem Gebiet theoretisch mit dieser Art Wärmepumpe beheizt werden könnten. Der Wert gilt für das ganze Gebiet, nicht für Ihr Haus. Laut Stadt kann eine Wärmepumpe auch bei einem niedrigen Wert bei Ihnen möglich sein. ${rech ? `Für Ihr eigenes Haus gibt der <a href="${esc(rech)}" target="_blank" rel="noopener">Wärmepumpenrechner der Stadt</a> eine erste Einschätzung.` : ""} Sicher klärt das nur ein Fachbetrieb vor Ort.</span>`]);
     if (koll.ampel) rows.push(["Erdwärme-Kollektoren", `<span class="ampel a-${esc(koll.ampel)}"></span><b>${esc(AMPEL[koll.ampel] || koll.ampel)}</b> laut Stadt${koll.nutzungsbedingung ? `<br><span class="hint">${esc(koll.nutzungsbedingung)}</span>` : ""}`]);
     if (kwp.voraussicht_waermeversorgung) rows.push(["Stand der Wärmeplanung", esc(kwp.voraussicht_waermeversorgung)]);
     if (w.wa && !rows.length) rows.push(["Wärmeplanung", `<span class="hint">Für diese Lage enthält die Wärmeplanung der Stadt keine Angaben.</span>`]);
     rows.push(...en);
-    const rech = httpsUrl(luft.link_waermepumpenrechner || erd.link_waermepumpenrechner), faq = httpsUrl(netz.faq || art.faq), info = httpsUrl(art.weitere_infos || kwp.infos);
+    const faq = httpsUrl(netz.faq || art.faq), info = httpsUrl(art.weitere_infos || kwp.infos);
     const tel = /^49\d{6,}$/.test(netz.hotline || "") ? netz.hotline : "";
-    const links = [rech && `<a href="${esc(rech)}" target="_blank" rel="noopener">Wärmepumpenrechner der Stadt</a>`, faq && `<a href="${esc(faq)}" target="_blank" rel="noopener">Fragen und Antworten zum Wärmenetz</a>`,
+    const links = [pl == null && pe == null && rech && `<a href="${esc(rech)}" target="_blank" rel="noopener">Wärmepumpenrechner der Stadt</a>`, faq && `<a href="${esc(faq)}" target="_blank" rel="noopener">Fragen und Antworten zum Wärmenetz</a>`,
       info && `<a href="${esc(info)}" target="_blank" rel="noopener">Kommunale Wärmeplanung</a>`, tel && `Hotline der Stadt: <a href="tel:+${tel}">0${tel.slice(2, 4)} ${tel.slice(4)}</a>`].filter(Boolean);
     return `<div>${rowsHtml(rows)}${links.length ? `<p class="links">${links.join("<br>")}</p>` : ""}
       <p class="hint">Werte zu Wärmenetz und Wärmepumpe aus der kommunalen Wärmeplanung Hamburg. Sie gelten für ein ganzes Gebiet (meist einen Baublock), nicht für Ihr Haus. Ob ein Anschluss ans Wärmenetz oder eine Wärmepumpe bei Ihnen passt, klären eine Energieberatung oder der Netzbetreiber. Quelle: Freie und Hansestadt Hamburg, Behörde für Umwelt, Klima, Energie und Agrarwirtschaft, Datenlizenz Deutschland 2.0.</p></div>`;
