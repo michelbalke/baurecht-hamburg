@@ -3235,13 +3235,27 @@ const Bericht = (() => {
       <p class="hint skey">${key}</p><p>${satz}</p>
       <p class="hint">Amtliche Bodenrichtwerte je Jahrgang für die Richtwertzone dieser Adresse, in € je m² Grundstück. ${fehlt.length ? `Für ${fehlt.join(", ")} gibt es keinen Wert. ` : ""}Nur Jahrgänge mit gleicher Bezugsgröße wie heute. Quelle: Gutachterausschuss für Grundstückswerte Hamburg (LGV), dl-de/by-2-0.</p></div>`;
   }
-  // ---------- Mini-Karten: Kartenbilder der Stadt (WMS, CORS offen) über grauem Stadtplan, Grundstück rot umrandet ----------
+  // ---------- Mini-Karten: Kartenbilder der Stadt (WMS, CORS offen) über grauem Stadtplan, Grundstück rot umrandet (nur wenn sicher, sonst rotes X an der Hausnummer) ----------
   const MK = [["strasse", "Straßenlärm", "wms_strategische_laermkarten", "strasse_tag", "Lärmkarte, Mittel über Tag, Abend und Nacht"],
     ["schiene", "Schienenlärm", "wms_strategische_laermkarten", "schiene_tag", "Lärmkarte, Mittel über Tag, Abend und Nacht"],
     ["netz", "Wärmenetz-Eignung", "wms_waermenetzeignungsgebiete", "waermenetzeignungsgebiete", "Kommunale Wärmeplanung"],
     ["lsg", "Landschaftsschutzgebiet", "HH_WMS_Schutzgebiete", "nr_f_landschaftsschutzgebiet", ""],
     ["nsg", "Naturschutzgebiet", "HH_WMS_Schutzgebiete", "nr_f_naturschutzgebiet", ""]];
-  async function miniKarten(plotPs, ext) {
+  // Wo ist das Haus? Hauskoordinate der Stadt zur gesuchten Adresse. Umranden nur, wenn sie sicher im Flurstück liegt (ALKIS-Grenze = genau),
+  // sonst rotes X an der Hausnummer (bzw. am gesuchten Punkt). Lieber eine Angabe weniger als eine falsche.
+  async function hausPunkt(plotPs, ext, place) {
+    const k = String(place || "").split(",")[0], nr = /\d/.test(k) ? strKey(k) : "";
+    let haus = null;
+    if (nr) try {
+      const t = await fetch(CFG.gazetteer + "&typeNames=gages:Hauskoordinaten&srsName=EPSG:25832&count=300&BBOX=" + ol.extent.buffer(ext, 40).map(v => v.toFixed(1)).join(",") + ",urn:ogc:def:crs:EPSG::25832").then(r => r.ok ? r.text() : "");
+      const m = [...t.matchAll(/geographicIdentifier[^>]*>([^<]+)<[\s\S]*?<gml:pos>([\d.]+) ([\d.]+)</g)].find(m => strKey(m[1].split(",")[0]) === nr);
+      if (m) haus = [+m[2], +m[3]];
+    } catch { /* ohne Hauskoordinate: nicht umranden */ }
+    const lc = typeof lastCoord !== "undefined" && lastCoord && ol.extent.containsCoordinate(ol.extent.buffer(ext, 60), lastCoord) ? lastCoord.slice(0, 2) : null;
+    return {sicher: !!haus && inAny(plotPs, haus), x: haus || lc || plotPs[0].getInteriorPoint().getCoordinates().slice(0, 2)};
+  }
+  async function miniKarten(plotPs, ext, place) {
+    const hp = hausPunkt(plotPs, ext, place);
     const c = ol.extent.getCenter(ext), w = Math.max(240, (ext[2] - ext[0]) * 1.8, (ext[3] - ext[1]) * 1.8 * 1.5), h = w / 1.5, bb = [c[0] - w / 2, c[1] - h / 2, c[0] + w / 2, c[1] + h / 2], W = 480, H = 320;
     const q = o => new URLSearchParams({SERVICE: "WMS", VERSION: "1.3.0", ...o});
     const map = (svc, lay) => `${GD}${svc}?` + q({REQUEST: "GetMap", LAYERS: lay, STYLES: "", CRS: "EPSG:25832", BBOX: bb.join(","), WIDTH: W, HEIGHT: H, FORMAT: "image/png", TRANSPARENT: "true"});
@@ -3250,27 +3264,31 @@ const Bericht = (() => {
     const grau = document.createElement("canvas"); grau.width = W; grau.height = H; // grauer Stadtplan (ctx.filter kann Safari nicht)
     { const g = grau.getContext("2d"); g.drawImage(base, 0, 0, W, H); const im = g.getImageData(0, 0, W, H), d = im.data;
       for (let i = 0; i < d.length; i += 4) { const v = Math.min(255, .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2] + 12); d[i] = d[i + 1] = d[i + 2] = v; } g.putImageData(im, 0, 0); }
-    const px = ([x, y]) => [(x - bb[0]) / w * W, (bb[3] - y) / h * H];
+    const px = ([x, y]) => [(x - bb[0]) / w * W, (bb[3] - y) / h * H], ort = await hp;
     const tiles = await Promise.all(MK.map(async ([id, name, svc, lay, sub]) => {
       const [ov, lg] = await Promise.all([loadImg(map(svc, lay), true), loadImg(leg(svc, lay), true)]); if (!ov) return null;
       const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
       g.drawImage(ov, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 20) n++;
       const leer = n < W * H / 4 * .003;
       g.clearRect(0, 0, W, H); g.drawImage(grau, 0, 0); g.globalAlpha = .8; g.drawImage(ov, 0, 0, W, H); g.globalAlpha = 1;
-      g.strokeStyle = "#dc1e28"; g.lineWidth = 4; g.lineJoin = "round";
-      plotPs.forEach(p => p.getCoordinates().forEach(ring => { g.beginPath(); ring.forEach((k, i) => { const [x, y] = px(k); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.stroke(); }));
+      g.lineJoin = g.lineCap = "round";
+      if (ort.sicher) { g.strokeStyle = "#dc1e28"; g.lineWidth = 4;
+        plotPs.forEach(p => p.getCoordinates().forEach(ring => { g.beginPath(); ring.forEach((k, i) => { const [x, y] = px(k); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.stroke(); })); }
+      else { const [x, y] = px(ort.x), a = 11; // rotes X mit weißem Rand an der Hausnummer
+        [["#fff", 9], ["#dc1e28", 5]].forEach(([f, lw]) => { g.strokeStyle = f; g.lineWidth = lw; g.beginPath(); g.moveTo(x - a, y - a); g.lineTo(x + a, y + a); g.moveTo(x - a, y + a); g.lineTo(x + a, y - a); g.stroke(); }); }
       let lsrc = ""; if (lg && lg.naturalWidth > 4) { const lc = document.createElement("canvas"); lc.width = lg.naturalWidth; lc.height = lg.naturalHeight; lc.getContext("2d").drawImage(lg, 0, 0); try { lsrc = lc.toDataURL("image/png"); } catch { /* ohne Legende */ } }
       try { return {id, name, sub, leer, img: cv.toDataURL("image/jpeg", .85), leg: lsrc}; } catch { return null; }
     }));
-    return {w, tiles: tiles.filter(Boolean)};
+    return {w, sicher: ort.sicher, tiles: tiles.filter(Boolean)};
   }
   // Kartenbilder in die passenden Zeilen setzen (Platzhalter .mkslot mit data-mk="id …")
   function fillSlots(r, mk) {
     r.querySelectorAll(".mkslot").forEach(s => {
+      const wo = mk?.sicher ? "Ihr Grundstück rot umrandet" : "Ihre Adresse mit rotem X markiert";
       const ids = s.dataset.mk.split(" "), ts = (mk?.tiles || []).filter(x => ids.includes(x.id) && !x.leer), laerm = !!s.dataset.laerm;
       if (!ts.length) { if (laerm) s.innerHTML = mk ? `In der Lärmkarte der Stadt hier kein Eintrag. Die Karte zeigt Lärm ab 55 dB(A) im Mittel über Tag, Abend und Nacht.` : `<span class="hint">Die Lärmkarte der Stadt war gerade nicht erreichbar.</span>`; else s.remove(); return; }
-      s.innerHTML = `${laerm ? `Laut Lärmkarte der Stadt (Mittel über Tag, Abend und Nacht):` : ""}<div class="mkrow">${ts.map(x => `<figure class="mkf"><img src="${x.img}" alt="${esc(x.name)}: Karte der Stadt, Ihr Grundstück rot umrandet"><figcaption>${laerm || ts.length > 1 ? `<b>${esc(x.name)}</b>` : ""}${x.leg ? `<span class="mkleg"><img src="${x.leg}" alt="Legende ${esc(x.name)}"></span>` : ""}</figcaption></figure>`).join("")}</div>
-        <span class="hint">Karte der Stadt, Ihr Grundstück rot umrandet, Ausschnitt etwa ${m0(mk.w)} m breit. Quelle: Freie und Hansestadt Hamburg (BUKEA; Stadtplan: LGV), Datenlizenz Deutschland 2.0.</span>`;
+      s.innerHTML = `${laerm ? `Laut Lärmkarte der Stadt (Mittel über Tag, Abend und Nacht):` : ""}<div class="mkrow">${ts.map(x => `<figure class="mkf"><img src="${x.img}" alt="${esc(x.name)}: Karte der Stadt, ${wo}"><figcaption>${laerm || ts.length > 1 ? `<b>${esc(x.name)}</b>` : ""}${x.leg ? `<span class="mkleg"><img src="${x.leg}" alt="Legende ${esc(x.name)}"></span>` : ""}</figcaption></figure>`).join("")}</div>
+        <span class="hint">Karte der Stadt, ${wo}, Ausschnitt etwa ${m0(mk.w)} m breit. Quelle: Freie und Hansestadt Hamburg (BUKEA; Stadtplan: LGV), Datenlizenz Deutschland 2.0.</span>`;
     });
   }
   // Bericht in Kapitel ordnen: nach den Fragen, die Eigentümer haben
@@ -3388,7 +3406,7 @@ const Bericht = (() => {
     });
     const wis = (pre.wissen || loadWissen(plotPs, ext)).then(w => { done(cWis, wissenHtml(w, plot.area || plotPs.reduce((a, p) => a + p.getArea(), 0)));
       done(cBrw, brwHtml(w, plot.area || plotPs.reduce((a, p) => a + p.getArea(), 0))); done(cWa, waHtml(w)); });
-    const mkP = Promise.all([miniKarten(plotPs, ext).catch(() => null), wis]).then(([mk]) => fillSlots(r, mk));
+    const mkP = Promise.all([miniKarten(plotPs, ext, rep?.place).catch(() => null), wis]).then(([mk]) => fillSlots(r, mk));
     const planImg = pre.plan.then(url => done(cPlan, url ? `<div><img class="rimg" src="${url}" alt="Ausschnitt aus der Planzeichnung rund um die gesuchte Adresse">
         <p class="hint">Gescannte Planzeichnung der Stadt, Ausschnitt rund um die gesuchte Adresse. Ihr Grundstück ist bewusst nicht markiert: Der gescannte Plan liegt oft ein paar Meter versetzt zur heutigen Karte. Wo Ihr Grundstück liegt, zeigt der vermaßte Grundstücksplan in diesem Bericht. Die Zeichen erklärt die Legende im Originalbebauungsplan (Link in diesem Bericht). Quelle: Freie und Hansestadt Hamburg, dl-de/by-2-0.</p></div>` : ""));
     if (pre.shotVer !== (vh?.ver ?? null)) pre.shot = null; // Foto ohne bzw. mit älterem Vorhaben: neu aufnehmen
