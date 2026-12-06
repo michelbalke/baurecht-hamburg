@@ -55,8 +55,8 @@
     catch (e) { r = null; }
     if (r && r.ok) {
       const blob = new Blob([await r.arrayBuffer()], { type: "application/pdf" });
-      const m = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || "");
-      const a = $("pdf"); a.href = URL.createObjectURL(blob); a.download = m ? m[1] : "MoinPlan-Bericht.pdf";
+      const cd = r.headers.get("Content-Disposition") || "", u = /filename\*=UTF-8''([^;]+)/i.exec(cd), m = /filename="([^"]+)"/.exec(cd);
+      const a = $("pdf"); a.href = URL.createObjectURL(blob); a.download = u ? decodeURIComponent(u[1]) : m ? m[1] : "Grundstücksbericht.pdf";
       zeig("Ihr Bericht ist bereit.", "Tippen Sie auf „PDF öffnen“, um ihn anzusehen oder zu speichern.", true);
       $("knoepfe").hidden = false;
       return;

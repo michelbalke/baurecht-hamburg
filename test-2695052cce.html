@@ -1135,7 +1135,7 @@ section.quellcard p.ki, section.quellcard p.hint { font-size: 11.5px; }
   .rep-x.loading, .v3shot { display: none !important; }
   #results > section.card { display: block; } #results > section.card > * + * { margin-top: 4pt; } /* Block statt Flex: nur so hält der Browser Überschrift und Text zusammen */
   h2, dl.rules dt { break-after: avoid; page-break-after: avoid; }
-  #results > section.rep-x { break-inside: avoid; }
+  #results > section.rep-x { break-inside: avoid; } #results > section.rep-x.quellcard { break-inside: auto; } /* Quellen nicht allein auf eine neue Seite */
   .rep-x .rimg, .rep-x svg.skizze { border: .5pt solid #bbb; border-radius: 0; max-height: 68mm; width: auto; max-width: 100%; margin: 0 auto; }
   .rep-plan .rimg { max-height: 108mm; width: 100%; } /* Planausschnitt groß, damit die Einträge lesbar bleiben */
   .rtab { font-size: 8.5pt; min-width: 0; } .rtab :is(th, td) { padding: 2.5pt 5pt 2.5pt 0; border-color: #bbb; }
@@ -3572,7 +3572,7 @@ BT /F1 6.5 Tf 0.3 g ${(x + 11.6 * MM).toFixed(2)} ${(y - 6.6 * MM).toFixed(2)} T
       atom.push(/^H[23]$/.test(e.tagName) || e.tagName === "DT" ? [a, b + 46] : [a, b]); // Überschrift + Anfang des Textes zusammen
     });
     doc.querySelectorAll(":is(ol, ul, dl, table) + p").forEach(e => { if (e.getClientRects().length) atom.push([y(e.previousElementSibling)[1] - 34, y(e)[1]]); }); // Schlusssatz nicht allein auf neue Seite
-    doc.querySelectorAll("#results > section.card").forEach(e => { if (e.getClientRects().length) weich.push(y(e)[0] - 4); });
+    doc.querySelectorAll("#results > section.card:not(.quellcard)").forEach(e => { if (e.getClientRects().length) weich.push(y(e)[0] - 4); });
     const frei = c => !atom.some(([a, b]) => b - a < CH * .9 && a < c - .5 && b > c + .5);
     const kand = [...new Set(atom.flatMap(([a, b]) => [a - 2, b]))].sort((a, b) => a - b);
     const seiten = []; let top = 0;
@@ -5230,7 +5230,7 @@ const PRO_VIEWS = {
   frei: () => `<div class="pro-danke">
       <span class="pro-ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
       <h3 id="proH">MoinPlan bedankt sich für Ihren Kauf</h3>
-      <p class="pro-nr">Berichtsnummer <b>${esc(rep.nr ||= "MP-" + Date.now().toString(36).toUpperCase().slice(-6))}</b></p>
+      <p class="pro-nr">Berichtsnummer <b>${esc(rep.nr ||= berichtNr())}</b></p>
       ${rep.place ? `<p class="pro-for">${esc(rep.place)}${rep.flst ? " · Flurstück " + esc(rep.flst) : ""}</p>` : ""}
     </div>
     ${kaufMail === "stadt" ? `<p class="pro-mail"><b>Ihr Bericht kommt etwas später per E-Mail.</b> Die Server der Stadt Hamburg sind gerade gestört. Sobald sie wieder erreichbar sind, bekommen Sie den fertigen Bericht mit Rechnung. Meist dauert das nur wenige Minuten, es kann aber bis zu 8 Stunden dauern. Bitte sehen Sie auch im Spam-Ordner nach.</p>`
@@ -5300,7 +5300,8 @@ function captureMap() { // erst das Bild der sichtbaren Karte, dann das scharfe 
 let kaufMail = false; // echter Kauf über den Server: Bestätigungsmail kommt
 function unlock(quiet, kauf) {
   kaufMail = kauf && kauf.id && CFG.server ? (kauf.s && kauf.s.stadt ? "stadt" : true) : false;
-  if (kauf?.id) rep.nr = String(kauf.id); // Berichtsnummer = Kaufnummer vom Server (wie in der Mail)
+  if (kauf?.s?.bericht) rep.nr = kauf.s.bericht; // Berichtsnummer (6 Buchstaben) vom Server: wie in Mail und Rechnung, dort zuzuordnen
+  rep.kauf = kauf?.id && kauf?.t && CFG.server ? {id: kauf.id, t: kauf.t} : null;
   if (quiet) { const mine = rep; setTimeout(() => { if (mine === rep) captureMap(); }, 2500); }
   else captureMap(); // Karte jetzt sichern: in den Details ist sie auf dem Handy nicht zu sehen
   bezahlt = true; body.add("bezahlt"); $("v3kauf").hidden = true; dmShow(); bfKeyUpdate(); bvHinweisZeigen(); // Erhaltungsbereiche und Bauvorhaben zeichnen nur mit Bericht
@@ -5311,10 +5312,29 @@ function unlock(quiet, kauf) {
   if (o) { delete o.dataset.pro; o.dataset.go = ""; o.querySelector(".ov-label").innerHTML = "Vollständiger Bericht<small>Freigeschaltet: lesen oder als PDF speichern</small>"; }
   if (!quiet && !body.contains("detail")) openDetail("");
   rep.ready = false; const mine = rep;
-  Bericht.build($("results"), lastPlot, rep).catch(() => {}).then(() => { mine.ready = true; if (mine === rep) { bvOben(); document.querySelectorAll('[data-pro="pdf"]').forEach(b => { b.disabled = false; b.textContent = "Als PDF speichern"; }); if (druck) druckFertig(); } });
+  Bericht.build($("results"), lastPlot, rep).catch(() => {}).then(() => { mine.ready = true; if (mine === rep) { bvOben(); hochladenBald(); document.querySelectorAll('[data-pro="pdf"]').forEach(b => { b.disabled = false; b.textContent = "Als PDF speichern"; }); if (druck) druckFertig(); } });
   remember(kauf); ausleseHinweis(kauf);
   if (!quiet) proView("frei");
   document.querySelectorAll('[data-pro="pdf"]').forEach(b => { b.disabled = !rep.ready; if (!rep.ready) b.textContent = "Bericht wird fertiggestellt …"; });
+}
+// Berichtsnummer: 6 zufällige Buchstaben (ohne I und O). Bei echten Käufen vergibt sie der Server, nur die Vorschau würfelt selbst.
+const berichtNr = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ"[b % 24]).join("");
+// Bericht, wie ihn der Käufer im Browser sieht (mit 3D-Bild und Bauvorhaben), an den Server schicken: Mail und Mail-Link
+// liefern dann genau dieses PDF, und zur Berichtsnummer ist gespeichert, was der Bericht enthielt. Neu, sobald er sich ändert.
+let hochTimer = 0, hochLaeuft = false;
+function hochladenBald() { clearTimeout(hochTimer); if (rep.kauf && !druck) hochTimer = setTimeout(() => berichtHochladen(), 4000); }
+function pdfMeta() { return {datei: `${berichtName()}.pdf`, title: `MoinPlan Grundstücksbericht ${rep.nr} – ${rep.place || ""}`, fuss: `MoinPlan – Grundstücksbericht Nr. ${rep.nr} – ${(rep.place || "").split(",")[0]}`}; }
+async function berichtHochladen(blob) {
+  const mine = rep, k = rep.kauf; if (!k || druck || typeof PdfBericht === "undefined") return;
+  if (!blob) {
+    if (hochLaeuft || pdfLaeuft || !rep.ready || body.contains("is3d")) return hochladenBald(); // später, wenn gerade etwas anderes läuft
+    hochLaeuft = true;
+    try { prepareReport(); body.add("report"); const p = PdfBericht.erstellen(pdfMeta()); body.remove("report"); blob = await p; } // Kopie der Seite entsteht sofort, Rest im Hintergrund
+    catch (e) { console.warn("PDF für Server", e); return; } finally { hochLaeuft = false; body.remove("report"); }
+  }
+  if (mine !== rep) return;
+  try { await fetch(`${CFG.server}/api/kauf/${encodeURIComponent(k.id)}/bericht.pdf?t=${encodeURIComponent(k.t)}`, {method: "POST", headers: {"Content-Type": "application/pdf"}, body: blob}); }
+  catch (e) { console.warn("PDF hochladen", e); }
 }
 // Kauf 30 Tage auf diesem Gerät merken (Vorschau: ohne Konto und ohne Zahlung)
 try { localStorage.removeItem("moinplan-berichte"); localStorage.removeItem("moinplan-berichte-2"); } catch { /* egal */ } // alte Vorschau-Käufe zurückgesetzt (10.11., 19.11.)
@@ -5324,7 +5344,7 @@ const kept = () => { try { const o = JSON.parse(localStorage.getItem(KEEP) || "{
 function remember(kauf) { const k = keyOf(); if (!k) return; try { const o = kept(); o[k] = kauf ? {bis: kauf.s?.bis || kauf.bis || Date.now() + 30 * 864e5, id: kauf.id, t: kauf.t} : o[k] || Date.now() + 30 * 864e5; localStorage.setItem(KEEP, JSON.stringify(o)); rep.bis = bisOf(o[k]); } catch { /* privates Fenster: dann eben nicht */ } }
 // Deckblatt füllen; läuft vor jedem Druck des bezahlten Berichts (auch über das Browser-Menü)
 function prepareReport() {
-  const nr = rep.nr ||= "MP-" + Date.now().toString(36).toUpperCase().slice(-6), date = new Date().toLocaleDateString("de-DE");
+  const nr = rep.nr ||= berichtNr(), date = new Date().toLocaleDateString("de-DE");
   const dm = qs('#overview [data-go="denkmal"] .ov-val')?.textContent || "nicht geprüft", erh = qs('#overview [data-go="erhaltung"] .ov-val')?.textContent || "nicht geprüft";
   const tiles = [...document.querySelectorAll("#ovBuild .big > span")].map(t => `<span><b>${esc(t.querySelector("b")?.textContent || "")}</b><span>${esc(t.querySelector(":scope > span")?.textContent || "")}</span></span>`).join("");
   const img = rep.img || mapImage(), row = (k, v) => v ? `<tr><th>${esc(k)}</th><td>${v}</td></tr>` : "";
@@ -5353,8 +5373,8 @@ async function makeReport() {
   text("PDF wird erstellt …");
   const name = (rep.place || "Grundstueck").split(",")[0].replace(/[äÄ]/g, "ae").replace(/[öÖ]/g, "oe").replace(/[üÜ]/g, "ue").replace(/ß/g, "ss").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
   try {
-    await PdfBericht.speichern({datei: `${berichtName()}.pdf`, title: `MoinPlan Grundstücksbericht ${rep.nr} – ${rep.place || ""}`, fuss: `MoinPlan – Grundstücksbericht Nr. ${rep.nr} – ${(rep.place || "").split(",")[0]}`,
-      fortschritt: (i, n) => text(`PDF wird erstellt … ${i}/${n}`)});
+    const blob = await PdfBericht.speichern({...pdfMeta(), fortschritt: (i, n) => text(`PDF wird erstellt … ${i}/${n}`)});
+    if (rep.kauf) { clearTimeout(hochTimer); berichtHochladen(blob); }
   } catch (e) { console.warn("PDF", e); setTimeout(() => window.print(), 50); }
   finally { pdfLaeuft = false; text(""); body.remove("report"); }
 }
