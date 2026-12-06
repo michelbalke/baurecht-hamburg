@@ -1009,6 +1009,17 @@ dialog.pro[open] { animation: rise .28s var(--ease) both; }
 .pro-price { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 14px; border-radius: 14px; background: var(--fill); font-weight: 600; }
 .pro-price { gap: 12px; } .pro-price b { font: 700 22px/1 var(--display); white-space: nowrap; text-align: right; }
 .pro-price b small { font-family: var(--sans); }
+/* Kaufdialog: Teaser "Bauvorhaben in 3D zeichnen" */
+.pro-bv { display: grid; grid-template-columns: 116px 1fr; gap: 14px; align-items: center; padding: 12px; border-radius: 18px; background: linear-gradient(135deg, rgba(139,116,242,.2), rgba(139,116,242,.06)); box-shadow: inset 0 0 0 1px rgba(139,116,242,.38); }
+.pro-bv-bild { display: block; width: 116px; height: auto; }
+.pro-bv-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.pro-bv-txt b { font-size: 16px; line-height: 1.25; font-weight: 700; color: var(--fg); }
+.pro-bv-txt small { font-size: 12.5px; font-weight: 600; color: #b9abff; }
+.pro-neu { display: inline-block; padding: 2px 9px; border-radius: 999px; background: var(--bv); color: #fff; font-size: 12px; font-weight: 700; line-height: 1.5; }
+@media (max-width: 760px) { .pro-bv { grid-template-columns: 84px 1fr; align-items: start; gap: 12px; } .pro-bv-bild { width: 84px; margin-top: 2px; } }
+.ov-pro .ov-neu { display: inline-flex; align-items: center; gap: 5px; margin-top: 7px; padding: 3px 10px 3px 7px; border-radius: 999px; background: #fff; color: #5b45d6; font-size: 12.5px; font-weight: 600; line-height: 1.4; }
+.ov-pro .ov-neu svg { width: 14px; height: 14px; flex: none; }
+body.bezahlt .ov-neu { display: none; }
 .pro-check { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.4; cursor: pointer; }
 .pro-check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--navy); }
 .pro-agb { margin: 0; font-size: 12.5px; color: var(--muted); }
@@ -1820,7 +1831,7 @@ const View3D = (() => {
     const C = Cesium, opt = me.opt, phone = matchMedia("(max-width: 760px)").matches;
     const box = me.box = document.createElement("div"), credits = document.createElement("div");
     box.className = "v3cesium"; opt.el.prepend(box);
-    const vor = me.vor || vorladen(me);
+    const vor = me.vor || vorladen(me), strP = strassenBlick(plot, opt.strasse);
     const terrainProvider = await vor.gelaende;
     if (st !== me) return;
     const viewer = me.viewer = new C.Viewer(box, {
@@ -1873,9 +1884,13 @@ const View3D = (() => {
     me.lon = lon; me.lat = lat; me.h = h;
     if (!opt.shot) { glasBauen(me); augenSteuerung(me); }
     me.seite = seitenBlick(plot);
-    if (opt.shot && me.seite) { // Bericht: immer von der Seite, 45° von oben, Grundstück füllt das Bild
+    if (me.seite) { // Blick von der Straße aus (Michel 6.12.): fürs Foto kurz darauf warten, sonst im Hintergrund nachtragen
+      const seite = me.seite, setz = sb => { if (sb) seite.heading = sb.heading; };
+      if (opt.shot) { setz(await Promise.race([strP, new Promise(r => setTimeout(r, 6000, null))])); if (st !== me) return; } else strP.then(setz);
+    }
+    if (opt.shot && me.seite) { // Bericht: immer von der Straße, steiler als 45° (55°), Grundstück füllt das Bild
       const [sl, sb] = toLonLat(me.seite.c);
-      viewer.camera.lookAt(C.Cartesian3.fromDegrees(sl, sb, h + 2), new C.HeadingPitchRange(me.seite.heading, -Math.PI / 4, Math.min(300, Math.max(45, me.seite.r * 3))));
+      viewer.camera.lookAt(C.Cartesian3.fromDegrees(sl, sb, h + 2), new C.HeadingPitchRange(me.seite.heading, -NEIGUNG, Math.min(300, Math.max(45, me.seite.r * 3))));
     } else viewer.camera.lookAt(C.Cartesian3.fromDegrees(lon, lat, h + 4), new C.HeadingPitchRange(me.yaw, -me.pitch, me.dist));
     viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
     viewer.camera.percentageChanged = 0.001;
@@ -2583,7 +2598,7 @@ const View3D = (() => {
     const back = {destination: cam.position.clone(), orientation: {heading: cam.heading, pitch: cam.pitch, roll: cam.roll}};
     const pts = ms.flatMap(m => m.P.flatMap(p => [m.F.world(p[0], p[1], m.base), m.F.world(p[0], p[1], m.base + m.first)]));
     const bs = C.BoundingSphere.fromPoints(pts), r = Math.max(5, bs.radius * 1.1);
-    cam.viewBoundingSphere(new C.BoundingSphere(bs.center, r), new C.HeadingPitchRange(me.seite ? me.seite.heading : cam.heading, -Math.PI / 4, r * 3.4)); // wie das Bericht-Foto: von der Seite, 45°
+    cam.viewBoundingSphere(new C.BoundingSphere(bs.center, r), new C.HeadingPitchRange(me.seite ? me.seite.heading : cam.heading, -NEIGUNG, r * 3.4)); // wie das Bericht-Foto: von der Straße, 55°
     cam.lookAtTransform(C.Matrix4.IDENTITY);
     const ents = me.drawPtEnt; ents.forEach(e => e.show = false);
     await new Promise(res => setTimeout(res, 900)); // feinere Kacheln nachladen lassen
@@ -2592,7 +2607,42 @@ const View3D = (() => {
     if (st === me) { cam.setView(back); me.viewer.scene.requestRender(); }
     if (url && anbau) anbau.bild = url;
   }
-  // Seitenansicht fürs Bericht-Foto: Blick quer auf die längste Grundstückskante, möglichst von Süden (Norden oben wie in der Karte)
+  // Bericht-Foto und Vorhaben-Bild: 55° von oben (etwas steiler als 45°, Michel 6.12.)
+  const NEIGUNG = 55 * Math.PI / 180;
+  // Blick von der Straße aufs Grundstück: nächste Straße mit dem Namen der Adresse (sonst irgendeine) aus dem Straßennetz der Stadt,
+  // dann gerade auf die Grundstückskante, die zu ihr zeigt. null = keine Straße gefunden (dann bleibt seitenBlick).
+  const strCache = new Map();
+  const strNorm = s => String(s || "").toLowerCase().replace(/ß/g, "ss").replace(/str\.?$/, "strasse").replace(/[^a-z0-9äöü]/g, "");
+  const strName = s => String(s || "").split(",")[0].replace(/\s*\(.*$/, "").replace(/\s+\d+\s*[a-z]?(\s*[-–\/]\s*\d+\s*[a-z]?)?$/i, "").trim();
+  function strassenBlick(plot, adresse) {
+    const ring = (plot || []).reduce((a, r) => r.length > a.length ? r : a, []); if (ring.length < 3) return Promise.resolve(null);
+    const want = /^(Punkt in der Karte|Koordinate )/.test(adresse || "") ? "" : strNorm(strName(adresse)), k = ring[0].map(Math.round).join(",") + "|" + ring.length + "|" + want;
+    if (strCache.has(k)) return strCache.get(k);
+    const p = (async () => {
+      const xs = ring.map(q => q[0]), ys = ring.map(q => q[1]), m = 80;
+      const js = await (await fetch(`${NETZ}&BBOX=${Math.min(...xs) - m},${Math.min(...ys) - m},${Math.max(...xs) + m},${Math.max(...ys) + m},urn:ogc:def:crs:EPSG::25832`)).json();
+      const n = ring.length - (ring[0][0] === ring.at(-1)[0] && ring[0][1] === ring.at(-1)[1] ? 1 : 0), c = [0, 1].map(i => ring.slice(0, n).reduce((s, q) => s + q[i], 0) / n);
+      const lines = (js.features || []).flatMap(f => { const g = f.geometry; return !g ? [] : (g.type === "MultiLineString" ? g.coordinates : [g.coordinates]).map(l => ({name: strNorm(f.properties?.strassenname), l})); });
+      const named = want ? lines.filter(x => x.name === want) : [], cand = named.length ? named : lines;
+      let q = null, qd = Infinity; // nächster Punkt der Straße zur Grundstücksmitte
+      for (const {l} of cand) for (let i = 1; i < l.length; i++) {
+        const a = l[i - 1], b = l[i], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / L)) : 0;
+        const pt = [a[0] + dx * t, a[1] + dy * t], d = Math.hypot(pt[0] - c[0], pt[1] - c[1]); if (d < qd) { qd = d; q = pt; }
+      }
+      if (!q || qd < 1) return null;
+      const d = [(q[0] - c[0]) / qd, (q[1] - c[1]) / qd];
+      let area = 0; for (let i = 0; i < n; i++) { const a = ring[i], b = ring[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
+      let look = [-d[0], -d[1]], best = 0.8; // Kante, die zur Straße zeigt (höchstens ~37° daneben): gerade auf sie blicken
+      for (let i = 0; i < n; i++) {
+        const a = ring[i], b = ring[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 2) continue;
+        const o = area > 0 ? [(b[1] - a[1]) / L, -(b[0] - a[0]) / L] : [-(b[1] - a[1]) / L, (b[0] - a[0]) / L], dot = o[0] * d[0] + o[1] * d[1];
+        if (dot > best) { best = dot; look = [-o[0], -o[1]]; }
+      }
+      return {heading: Math.atan2(look[0], look[1]), strasse: named.length ? want : "", abstand: Math.round(qd)};
+    })().catch(e => { console.warn("Straßenseite", e); strCache.delete(k); return null; });
+    strCache.set(k, p); return p;
+  }
+  // Rückfall ohne Straße: Blick quer auf die längste Grundstückskante, möglichst von Süden (Norden oben wie in der Karte)
   function seitenBlick(plot) {
     const ring = (plot || []).reduce((a, r) => r.length > a.length ? r : a, []); if (ring.length < 3) return null;
     const c = [0, 1].map(k => ring.reduce((s, p) => s + p[k], 0) / ring.length);
@@ -2738,7 +2788,7 @@ const View3D = (() => {
   };
   const person = {start: personStart, ende: () => st && personEnde(st), aktiv: () => !!(st?.eye || st?.setzen), da: () => !!st?.figur};
   const api = {open, close, north, zoom, snapshot, buildings, draw, vorhaben, capture: () => capture(st), preload: loadCesium, isOpen: () => !!st,
-    person, sonne, glas: {an: glasSchalten, info: () => glasInfo(st)}, _st: () => st, onHeading: null, onDraw: null, onHover: null, onPerson: null, onGlas: null};
+    person, sonne, glas: {an: glasSchalten, info: () => glasInfo(st)}, _st: () => st, _strasse: strassenBlick, onHeading: null, onDraw: null, onHover: null, onPerson: null, onGlas: null};
   return api;
 })();
 </script>
@@ -3009,7 +3059,7 @@ const Bericht = (() => {
     let url = "";
     try {
       const sel = typeof selSrc === "undefined" ? [] : selSrc.getFeatures().flatMap(f => ringsOf(polysOf(f.getGeometry())));
-      View3D.open({el, center: p.center, plot: ringsOf(p.plotPs), plan: sel, bf: ringsOf(d?.bfPs || []), showBf: false, shot: true, onInfo: () => {}, onStatus: () => {}});
+      View3D.open({el, center: p.center, plot: ringsOf(p.plotPs), plan: sel, bf: ringsOf(d?.bfPs || []), showBf: false, shot: true, strasse: typeof rep !== "undefined" ? rep.place || "" : "", onInfo: () => {}, onStatus: () => {}});
       url = await View3D.snapshot();
     } catch { /* ohne Bild weiter */ }
     if (!document.body.classList.contains("is3d")) View3D.close(); // nicht schließen, falls inzwischen die echte 3D-Ansicht offen ist
@@ -4306,7 +4356,7 @@ function renderOverview(main, sum, placeName) {
     ${typeof CHECKS === "undefined" ? "" : `<button type="button" class="ov-box ov-row" data-go="denkmal"><span class="ov-label">Denkmalschutz<small>Laut Denkmalliste der Stadt</small></span><b class="ov-val">wird geprüft …</b><span class="ov-more">›</span></button>
       <button type="button" class="ov-box ov-row" data-go="erhaltung"><span class="ov-label">Extra Genehmigung für Abriss oder Umbau?<small>Wenn das Ortsbild geschützt ist (Erhaltungsgebiet)</small></span><b class="ov-val">wird geprüft …</b><span class="ov-more">›</span></button>`}
     <button type="button" class="ov-build" data-go="calc" id="ovBuild"></button>
-    <button type="button" class="ov-box ov-row ov-pro" data-pro="start"><span class="ov-label">${LOCK}Vollständiger Bericht<small>Vermaßter Grundstücksplan, alle Werte, Originalbebauungsplan, 3D-Ansicht, als PDF</small></span><span class="ov-more">›</span></button>`;
+    <button type="button" class="ov-box ov-row ov-pro" data-pro="start"><span class="ov-label">${LOCK}Vollständiger Bericht<small>Vermaßter Grundstücksplan, alle Werte, Originalbebauungsplan, 3D-Ansicht, als PDF</small><span class="ov-neu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>Neu: Bauvorhaben in 3D zeichnen</span></span><span class="ov-more">›</span></button>`;
   cur.hasPlan = !!main;
   rep = {planRoh: main && gilt ? planName(main.props) : "", place: placeName, plan: main ? name : "Kein Bebauungsplan (§ 34 BauGB)", status: !main ? "" : gilt ? "festgestellt" + (sum?.festgestellt ? " " + sum.festgestellt : "") : "im Verfahren", flst: plotNumber(lastPlot), area: lastPlot?.area, areaAmtlich: !!lastPlot?.areaAmtlich, links: main ? pdfLinks(main) : []};
 }
@@ -4671,6 +4721,7 @@ function open3d() {
   View3D.open({el: $("view3d"), center, plot: rings(pg), plan: selSrc.getFeatures().flatMap(f => rings(f.getGeometry())),
     bf: bfLayer.getVisible() ? bfSrc.getFeaturesInExtent(ol.extent.buffer(ol.extent.boundingExtent([center]), 200)).flatMap(f => rings(f.getGeometry())) : [], showBf: false, // Michel 29.11.: Baufenster nicht als 3D-Körper, nur flach
     erlaubt: [], // kein Glaskasten in der Höhe (Michel 29.11.)
+    strasse: rep.place || "", // Bericht-/Vorhaben-Bild von dieser Straße aus
     onInfo: h => { $("v3info").innerHTML = h; $("v3info").hidden = !h; },
     onStatus: t => { $("v3status").textContent = t; $("v3status").hidden = !t; }});
 }
@@ -5097,12 +5148,31 @@ const PRO = {preis: "34,99 €", bezahlung: true, steuer: ""};
 let rep = {}, lastPlot = null, bezahlt = false, zaehlArt = ""; // bezahlt: Vorschau, gilt nur bis zum Neuladen
 const proDlg = $("pro"), proIn = $("proIn");
 const proHead = t => `<div class="pro-top"><h3 id="proH">${esc(t)}</h3><button type="button" class="ghost" data-pro="close">Schließen</button></div>${rep.place ? `<p class="pro-for">Für ${esc(rep.place)}${rep.flst ? " · Flurstück " + esc(rep.flst) : ""}</p>` : ""}`;
+// Kaufdialog: Vorschau auf "Bauvorhaben in 3D zeichnen" (Feature-Teaser mit Bild und Neu-Marke, Michel 6.12.)
+const BV_TEASER = `<div class="pro-bv">
+    <svg class="pro-bv-bild" viewBox="0 0 132 100" aria-hidden="true">
+      <defs><linearGradient id="bvG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2550"/><stop offset="1" stop-color="#17152b"/></linearGradient></defs>
+      <rect width="132" height="100" rx="14" fill="url(#bvG)"/>
+      <path d="M8 66 66 37l58 29-58 29z" fill="#232a36"/>
+      <path d="M20 66 66 43l46 23-46 23z" fill="rgba(255,190,26,.14)" stroke="#ffbe1a" stroke-width="1.4"/>
+      <path d="M34 56 52 47l18 9-18 9z" fill="#6b6f78"/><path d="M34 56v-14l18-9v14z" fill="#8e9199"/><path d="M52 47V33l18 9v14z" fill="#aeb1b8"/>
+      <path d="M34 42 52 33l18 9-18 9z" fill="#c9ccd2"/>
+      <path d="M60 70V56l16-8v14z" fill="#9b87f5"/><path d="M76 62V48l16 8v14z" fill="#b6a6fa"/>
+      <path d="M60 56l8-12 16-8 8 20-16-8z" fill="#6e56cf"/><path d="M68 44l16-8 8 20-16-8z" fill="#8b74f2"/>
+      <path d="M60 74 76 82" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/><text x="61" y="86" fill="#fff" font-size="7" font-family="-apple-system, system-ui, sans-serif" font-weight="600">6 m</text>
+      <path d="M98 30l8 18 3-7 7-2z" fill="#fff" stroke="#17152b" stroke-width="1" stroke-linejoin="round"/>
+    </svg>
+    <div class="pro-bv-txt"><span class="pro-neu">Neu</span><b>Ihr Bauvorhaben in 3D zeichnen</b>
+      <span>Nach dem Kauf zeichnen Sie Anbau, Garage oder neues Haus direkt auf Ihr Grundstück in der 3D-Karte, mit Maßen, Höhe und Dachform. So sehen Sie sofort, wie es neben den Nachbarhäusern wirkt.</span>
+      <small>Am Computer, im Preis enthalten</small></div>
+  </div>`;
 const PRO_VIEWS = {
   report: (t = "Vollständiger Bericht") => `${proHead(t)}
     <p class="pro-d">Alles zu Ihrem Grundstück in einem Bericht: Werte, Karte, Plan und Hinweise. Sofort lesen, als PDF speichern und weitergeben.</p>
+    ${BV_TEASER}
     <ul class="pro-list">
       <li><b>Gezielt planen statt raten</b>Wie groß, wie hoch, wie viele Geschosse: die Werte aus dem Bebauungsplan, auf Ihr Grundstück umgerechnet.</li>
-      <li><b>Vermaßter Grundstücksplan und 3D</b>Skizze mit Baufenster und Maßen, dazu ein 3D-Bild Ihres Grundstücks. Am Computer können Sie Ihr Bauvorhaben in 3D einzeichnen.</li>
+      <li><b>Vermaßter Grundstücksplan und 3D</b>Skizze mit Baufenster und Maßen, dazu ein 3D-Bild Ihres Grundstücks, gesehen von der Straße.</li>
       <li><b>Hürden früh erkennen</b>Denkmalschutz, Erhaltungsverordnungen und Regeln für ganz Hamburg, bevor Sie Geld in eine Planung stecken.</li>
       <li><b>Den Plan verstehen, ohne Fachwissen</b>Alle Regeln aus dem Bebauungsplan in einfachen Worten, dazu der Ausschnitt aus dem Originalbebauungsplan.</li>
       <li><b>Gut zu wissen vor dem Kauf</b>Bodenrichtwert mit Verlauf der letzten Jahre, Natur- und Landschaftsschutz, Hochwasser, Straßen-, Schienen- und Fluglärm, dazu Karten der Stadt.</li>
