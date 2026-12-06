@@ -823,6 +823,8 @@ body.is3d .view3d { display: block; }
 .v3info { position: absolute; z-index: 2; left: 12px; bottom: calc(30px + env(safe-area-inset-bottom, 0px)); width: min(300px, calc(100% - 24px)); padding: 14px 16px; border-radius: 22px; background: var(--panel); }
 .v3info:empty, .v3info[hidden] { display: none; }
 .v3kauf { position: absolute; z-index: 2; left: 12px; bottom: calc(30px + env(safe-area-inset-bottom, 0px)); width: min(380px, calc(100% - 24px)); display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: center; padding: 12px; border-radius: 22px; background: var(--panel); }
+.view3d .v3back.zumbericht { background: var(--navy); color: #fff; }
+.v3back .v3dok, .v3back.zumbericht svg:first-child { display: none; } .v3back.zumbericht .v3dok { display: block; }
 .v3kauf[hidden], .view3d:has(.v3info:not(:empty):not([hidden])) .v3kauf, .view3d.auge .v3kauf { display: none; }
 .v3kauf .pro-bv-bild { display: block; width: 120px; height: auto; border-radius: 12px; }
 .view3d .v3kauf button.bvbtn { margin-top: 6px; padding: 9px 16px; border-radius: 999px; background: var(--navy); color: #fff; font: 600 14px/1.2 var(--sans); }
@@ -1075,7 +1077,7 @@ ul.quellen b { color: var(--fg); font-weight: 600; }
 /* ---------- Merkblatt (Drucken): kompakt, höchstens drei Seiten ---------- */
 .printonly { display: none; }
 @media print {
-  @page { size: A4; margin: 0; } /* ohne Rand druckt der Browser keine eigene Kopf-/Fußzeile (Datum, Adresse); die Ränder macht .side */
+  @page { margin: 0; } /* keine feste Papiergröße (Michel 6.12.: A4 lag sonst klein mitten auf A3), Inhalt füllt jedes Papier; ohne Rand druckt der Browser keine eigene Kopf-/Fußzeile (Datum, Adresse); die Ränder macht .side */
   .kap { font-size: 14pt; margin: 14pt 0 6pt; break-after: avoid; } .kap span { width: 18pt; height: 18pt; font-size: 10pt; background: #1f4fa3; }
   .mkf > img { flex-basis: 62mm; width: 62mm; } .mkleg img { max-height: 22mm; }
   :root { --fg: #000; --muted: #444; --line: #bbb; --panel: #1c1c1e; --bg: #fff; --fill: transparent; --accent: #1f4fa3; --accent-fill: #eee; --plan: #c8102e; --warn: #a65b00; --ok: #17804a;
@@ -1307,7 +1309,7 @@ header.kopf h1 small { font: 500 12.5px/1.1 var(--sans); letter-spacing: 0; colo
     <div class="lpring" id="lpRing" aria-hidden="true"></div>
     <p class="mtip" id="mTip" role="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg><span></span></p>
     <div class="view3d" id="view3d">
-      <button type="button" class="v3back" id="v3close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Zurück zur Karte</button>
+      <button type="button" class="v3back" id="v3close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><svg class="v3dok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span id="v3closeT">Zurück zur Karte</span></button>
       <div class="v3nav">
         <button type="button" id="v3in" aria-label="Näher heran">+</button>
         <button type="button" id="v3out" aria-label="Weiter weg">−</button>
@@ -4854,6 +4856,7 @@ function bvHint(d) {
 }
 View3D.onHover = h => { bvHover = h; if (bvLast) bvHint(bvLast); };
 View3D.onDraw = d => {
+  v3ZurueckText(!!(d && bezahlt && d.count > 0));
   if (!d || !bezahlt) { ["v3tools", "v3stat", "v3props", "v3tip", "v3bil"].forEach(i => $(i).hidden = true); $("view3d").classList.remove("drawing"); return; } // Zeichnen nur mit gekauftem Bericht (Michel 4.12.)
   bvLast = d; bvHat = d.count > 0;
   $("v3tools").hidden = false;
@@ -4936,13 +4939,21 @@ document.addEventListener("keydown", e => {
   else return;
   e.preventDefault();
 });
+// Gekaufter Bericht + eingezeichnetes Vorhaben: oben "Jetzt im Bericht ansehen" statt "Zurück zur Karte" (Michel 6.12.)
+function v3ZurueckText(zumBericht) { $("v3closeT").textContent = zumBericht ? "Jetzt im Bericht ansehen" : "Zurück zur Karte"; $("v3close").classList.toggle("zumbericht", zumBericht); }
 // 3D schließen: Bild vom Vorhaben merken; ist der Bericht schon gekauft, wird er mit dem neuen Vorhaben neu erstellt
 async function close3dUi() {
+  const zumBericht = $("v3close").classList.contains("zumbericht") && bezahlt;
   await View3D.capture().catch(() => {});
   close3d();
   const vh = lastPlot && View3D.vorhaben();
   if (bezahlt && lastPlot && (vh?.ver ?? null) !== (rep.bvVer ?? null)) { Bericht.neu(); unlock(true); }
   bvHinweisZeigen();
+  if (zumBericht) { // in den Bericht, an die Karte "Ihr Bauvorhaben" (wird gerade neu gebaut)
+    bvAusBericht = null; v3ZurueckText(false); openDetail("");
+    const t0 = Date.now(), such = () => { const c = qs("#results .rep-bv"); if (c && rep.ready) return c.scrollIntoView({block: "start"}); if (Date.now() - t0 < 20000) setTimeout(such, 250); };
+    return such();
+  }
   if (bvAusBericht != null && bezahlt) { const y = bvAusBericht; body.add("detail"); requestAnimationFrame(() => { side.scrollTop = y; }); }
   bvAusBericht = null;
 }
