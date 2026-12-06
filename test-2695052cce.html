@@ -1076,8 +1076,9 @@ body.bezahlt .ov-neu { display: none; }
 .card p.links { margin: 10px 0 4px; line-height: 1.6; }
 .k-plot { background: #fff4d1; border: 2px solid #d79a00; } .k-bf { background: #cfe2ff; border: 1.5px dashed #0a5fe0; } .k-own { background: #9aa0ab; border: 1px solid #5c626d; } .k-bv { background: #9b87f5; border: 1.5px solid #5b3fc4; } .k-nb { background: #e3e5ea; border: 1px solid #b9bdc6; }
 ol.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; }
-ul.quellen { margin: 0 0 8px; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+ul.quellen { margin: 0 0 8px; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
 ul.quellen b { color: var(--fg); font-weight: 600; }
+section.quellcard p.ki, section.quellcard p.hint { font-size: 11.5px; }
 .card p.ki { margin: 4px 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--fill); font-size: 13px; line-height: 1.4; }
 .pro button[disabled] { opacity: .55; cursor: default; }
 
@@ -1140,7 +1141,7 @@ ul.quellen b { color: var(--fg); font-weight: 600; }
   .rtab { font-size: 8.5pt; min-width: 0; } .rtab :is(th, td) { padding: 2.5pt 5pt 2.5pt 0; border-color: #bbb; }
   .rscroll { overflow: visible; }
   .skey i, svg.skizze, svg.skizze * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  ol.steps { gap: 3pt; } ul.quellen { gap: 2pt; font-size: 8pt; color: #444; } ul.quellen b { color: #111; }
+  ol.steps { gap: 3pt; } ul.quellen { gap: 1.5pt; font-size: 6.5pt; color: #444; } ul.quellen b { color: #111; }
 
   /* Einheitliche Schrift und Abstände: Fließtext 9,5 pt, Überschrift 12 pt, Kleingedrucktes 8 pt; jeder Abschnitt gleich viel Luft */
   body { font-size: 9.5pt; line-height: 1.45; }
@@ -1165,7 +1166,7 @@ ul.quellen b { color: var(--fg); font-weight: 600; }
   section.general dl.rules { font-size: 8.5pt; grid-template-columns: 22% 1fr; } section.general dl.rules dd .hint { font-size: 7.5pt; }
   #results > section.card > h2 + * { break-before: avoid; page-break-before: avoid; }
   .rtab { font-size: 9pt; width: 100%; } .rtab th { font-weight: 600; color: #333; width: 36%; text-align: left; } .rtab :is(th, td) { padding: 3.5pt 8pt 3.5pt 0 !important; vertical-align: top; } .rtab td .hint { font-size: inherit; color: #444; }
-  ol.steps { gap: 4pt; padding-left: 14pt; } ul.quellen { gap: 3pt; font-size: 8pt; padding-left: 12pt; }
+  ol.steps { gap: 4pt; padding-left: 14pt; } ul.quellen { gap: 1.5pt; font-size: 6.5pt; padding-left: 10pt; } section.quellcard h2 { font-size: 10pt; } section.quellcard p.ki, section.quellcard p.hint { font-size: 6.5pt; }
   .card p.ki { font-size: 9pt; padding: 0; margin: 6pt 0; background: none !important; }
   .contact { gap: 3pt 10pt; font-size: 9.5pt; } .contact dt { font-size: 8.5pt; } dl.contact a { padding: 0; }
   .skey { font-size: 8pt; }
@@ -2936,7 +2937,7 @@ const Baufenster = (() => {
 })();
 </script>
 <script>// Zusatzinhalte für den gekauften Bericht: Skizze mit Maßen, 3D-Bild,
-// Gut zu wissen vor dem Kauf, Ausschnitt aus dem Originalbebauungsplan und nächste Schritte.
+// Gut zu wissen vor dem Kauf, Ausschnitt aus dem Originalbebauungsplan, Behörde und Quellen.
 // Daten: ALKIS (Gebäude), 3D-Stadtmodell LoD2 (Höhen), Baufenster aus dem B-Plan, Rasterplan-WMS.
 // Freie und Hansestadt Hamburg, LGV (Datenlizenz Deutschland Namensnennung 2.0).
 // Nutzt Helfer aus index.html (card, esc, fmt, readGml, wfsUrlBbox, alkisSvc/CFG.alkis, View3D, Baufenster).
@@ -3380,7 +3381,7 @@ const Bericht = (() => {
     ["Was ist das Grundstück wert?", s => s.matches(".rep-brw")],
     ["Worauf sollten Sie achten?", (s, t) => s.matches(".rep-wis") || /^Weitere Prüfungen/.test(t)],
     ["Heizen und Energie", s => s.matches(".rep-wa")],
-    ["Allgemeine Regeln und nächste Schritte", (s, t) => s.matches(".general, .procard") || /^(Nächste Schritte|Ihre zuständige Behörde|Quellen und Lizenzen)/.test(t)]];
+    ["Allgemeine Regeln", (s, t) => s.matches(".general, .procard") || /^(Ihre zuständige Behörde|Quellen und Lizenzen)/.test(t)]];
   function ordnen(r) {
     r.querySelectorAll(":scope > .kap").forEach(x => x.remove());
     const els = [...r.children].filter(e => !e.matches(".backbar, .hero")), used = new Set(); let n = 0;
@@ -3425,16 +3426,8 @@ const Bericht = (() => {
   async function build(r, plot, rep) {
     r.querySelectorAll(".rep-x").forEach(x => x.remove());
     const geom = plot?.geometry, plotPs = polysOf(geom);
-    const steps = card("Nächste Schritte", `<ol class="steps">
-      <li><b>Originalbebauungsplan lesen.</b> Verbindlich ist nur der Plan mit seiner Verordnung. Die Links stehen in diesem Bericht.</li>
-      <li><b>Bauberatung im Bezirksamt.</b> Dort erfahren Sie, was für Ihr Vorhaben gilt. Am besten vorher einen Termin vereinbaren und diesen Bericht mitbringen.</li>
-      <li><b>Fachleute einbinden.</b> Für einen Bauantrag brauchen Sie in der Regel eine Architektin, einen Architekten oder eine andere bauvorlageberechtigte Person.</li>
-      <li><b>Vorbescheid beantragen.</b> Damit klären Sie einzelne Fragen verbindlich, zum Beispiel Größe oder Lage des Hauses, bevor Sie viel Geld für die Planung ausgeben.</li>
-      <li><b>Bauantrag stellen.</b> Gebaut wird erst mit Genehmigung. Manche kleinen Vorhaben brauchen keine, müssen den Plan aber trotzdem einhalten.</li>
-    </ol><p class="hint">Vorbescheid und Baugenehmigung kosten Gebühren. Die Höhe nennt Ihnen das Bezirksamt.</p>`, "rep-x");
-    place(r, steps, ".procard"); // unter „Bericht als PDF“, über dem Ansprechpartner
     const L = "Datenlizenz Deutschland Namensnennung 2.0 (www.govdata.de/dl-de/by-2-0)";
-    steps.after(card("Quellen und Lizenzen", `<ul class="quellen">
+    const quellen = card("Quellen und Lizenzen", `<ul class="quellen">
       <li><b>Bebauungspläne, Planzeichnungen, Baufenster (XPlanung), Erhaltungsverordnungen, Sanierungsgebiete, Siedlungsbeschränkung:</b> Freie und Hansestadt Hamburg, Behörde für Stadtentwicklung und Wohnen und Bezirksämter. ${L}.</li>
       <li><b>Flurstücke, Gebäude (ALKIS), Adressen, 3D-Stadtmodell, Gelände, Bodenrichtwerte, Solarpotenzial:</b> Freie und Hansestadt Hamburg, Landesbetrieb Geoinformation und Vermessung (LGV). ${L}.</li>
       <li><b>Denkmalschutz:</b> Freie und Hansestadt Hamburg, Denkmalschutzamt. ${L}.</li>
@@ -3442,7 +3435,10 @@ const Bericht = (() => {
       <li><b>Kommunale Wärmeplanung, Wärmenetzeignung, Wärmepumpenpotenzial, Erdwärmekollektoren:</b> Freie und Hansestadt Hamburg, Behörde für Umwelt, Klima, Energie und Agrarwirtschaft. ${L}; Eignungsprüfung: Datenlizenz Deutschland Zero 2.0 (www.govdata.de/dl-de/zero-2-0).</li>
       <li><b>Straßennamen:</b> Freie und Hansestadt Hamburg, Behörde für Verkehr und Mobilitätswende. ${L}.</li>
       <li><b>Hintergrundkarte und Stadtplan:</b> © basemap.de / BKG (2026), CC BY 4.0 (creativecommons.org/licenses/by/4.0); Datenquellen © GeoBasis-DE / BKG (2026).</li>
-    </ul><p class="ki"><b>28 amtliche Datenquellen</b> wurden für diesen Bericht automatisch ausgewertet. Die Kurzfassungen der Bebauungspläne entstehen mit Hilfe von KI und können Fehler enthalten. Verbindlich ist nur der Originalbebauungsplan.</p><p class="hint">MoinPlan hat die Daten ausgewählt, auf Ihr Grundstück zugeschnitten, Flächen daraus berechnet und in eigenen Worten zusammengefasst. Werte mit „ca.“, „etwa“ oder „grob“ sind solche Überschläge zur Orientierung, keine amtlichen Angaben. Die Behörden haben diesen Bericht nicht geprüft.</p>`, "rep-x"));
+    </ul><p class="ki"><b>28 amtliche Datenquellen</b> wurden für diesen Bericht automatisch ausgewertet. Die Kurzfassungen der Bebauungspläne entstehen mit Hilfe von KI und können Fehler enthalten. Verbindlich ist nur der Originalbebauungsplan.</p><p class="hint">MoinPlan hat die Daten ausgewählt, auf Ihr Grundstück zugeschnitten, Flächen daraus berechnet und in eigenen Worten zusammengefasst. Werte mit „ca.“, „etwa“ oder „grob“ sind solche Überschläge zur Orientierung, keine amtlichen Angaben. Die Behörden haben diesen Bericht nicht geprüft.</p>`, "rep-x quellcard");
+    // ganz unten, unter „Ihre zuständige Behörde“
+    const amt = [...r.querySelectorAll("section")].find(x => /Ihre zuständige Behörde/.test(x.querySelector("h2")?.textContent || ""));
+    if (amt) amt.after(quellen); else place(r, quellen, ".procard");
     if (!plotPs.length) { ordnen(r); return; }
 
     const ext = geom.getExtent(), center = ol.extent.getCenter(ext), vh = vorhabenOf(center);
@@ -5209,7 +5205,7 @@ const PRO_VIEWS = {
       <li><b>Den Plan verstehen, ohne Fachwissen</b>Alle Regeln aus dem Bebauungsplan in einfachen Worten, dazu der Ausschnitt aus dem Originalbebauungsplan.</li>
       <li><b>Gut zu wissen vor dem Kauf</b>Bodenrichtwert mit Verlauf der letzten Jahre, Natur- und Landschaftsschutz, Hochwasser, Straßen-, Schienen- und Fluglärm, dazu Karten der Stadt.</li>
       <li><b>Hinweise zu Heizen und Energie</b>Wärmenetz, Wärmepumpe und Erdwärme in Ihrem Gebiet, Solar-Eignung vom Dach und die Gründachpflicht ab 2027.</li>
-      <li><b>Gut vorbereitet ins Gespräch</b>Für Architekt, Bezirksamt, Bank oder Käufer: das Wichtigste auf Seite 1, nächste Schritte, Links zu den Originalbebauungsplänen und Ihre zuständige Behörde.</li>
+      <li><b>Gut vorbereitet ins Gespräch</b>Für Architekt, Bezirksamt, Bank oder Käufer: das Wichtigste auf Seite 1, Links zu den Originalbebauungsplänen und Ihre zuständige Behörde.</li>
     </ul>
     <div class="pro-price"><span>Einmalig für dieses Grundstück<small>Kein Abo. 30 Tage auf diesem Gerät abrufbar.</small></span><b>${PRO.preis}<small>Gesamtpreis${PRO.steuer ? ". " + esc(PRO.steuer) : ""}</small></b></div>
     <label class="pro-check"><input type="checkbox" id="proOk1"><span>Ich stimme ausdrücklich zu, dass MoinPlan vor Ablauf der Widerrufsfrist mit der Bereitstellung des Berichts beginnt.</span></label>
