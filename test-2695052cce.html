@@ -608,6 +608,7 @@ body.bezahlt .ov-lock { display: none; }
 .ov-row .ov-val { margin: 0; font-size: 17px; }
 .ov-row .ov-more { margin: 0; font-size: 20px; color: var(--muted); }
 .ov-build { gap: 6px; padding: 12px 14px; }
+.ov-schutz { cursor: default; } .ov-schutz:active { transform: none; }
 .ov-build:empty { display: none; }
 .ov-zone { display: flex; flex-direction: column; gap: 8px; background: var(--panel); box-shadow: var(--shadow); border-radius: 22px; padding: 12px 14px; }
 .ov-zone .ov-label { font-size: 15px; font-weight: 600; }
@@ -4357,6 +4358,15 @@ function renderResult(coord, placeName, plans, plot) {
   const offen = blattOffen; side.scrollTop = 0; setBlatt(false); // Handy: neues Ergebnis erst nur mit Planname und Eckdaten, Karte groß
   if (first || offen) requestAnimationFrame(() => { map.updateSize(); fitPlot(); }); // Kopf wird kleiner, Karte größer; weich weiterzoomen statt springen
 }
+// Architektin 2026-12-07: eine Zeile für alles, was beim Umbau eine extra Genehmigung braucht (Denkmal, soziale und städtebauliche Erhaltung), nicht nur Erhaltungsgebiet
+const SCHUTZ = [["denkmal", "Denkmal"], ["soziale", "Soziale Erhaltung"], ["erhaltung", "Städtebauliche Erhaltung"]];
+function renderSchutz() {
+  const el = $("ovSchutz"), g = cur.schutz || {}; if (!el || SCHUTZ.some(([id]) => !g[id])) return;
+  const hits = SCHUTZ.filter(([id]) => g[id] === "hit").map(([, t]) => t), cls = hits.length ? "hit" : SCHUTZ.some(([id]) => g[id] === "unk") ? "unk" : "ok";
+  el.classList.remove("ok", "hit", "unk"); el.classList.add(cls);
+  el.querySelector(".ov-val").textContent = {hit: "Ja", ok: "Nein", unk: "Unbekannt"}[cls];
+  el.querySelector("small").textContent = hits.length ? "Betrifft: " + hits.join(", ") : "Denkmal oder Erhaltungsverordnung";
+}
 // Erste Ergebnisseite: Planname, Denkmalschutz ja/nein und gleich, was gebaut werden darf; alles Weitere auf der Detailseite
 function renderOverview(main, sum, placeName) {
   const gilt = main?.status === "festgestellt", name = main ? sum?.name || planTitle(planName(main.props)) || "Bebauungsplan" : "Kein Bebauungsplan";
@@ -4369,11 +4379,10 @@ function renderOverview(main, sum, placeName) {
       <h2 class="ov-name" id="ovName">${esc(adr || name).replace(/(Baustufen|Teilbebauungs|Durchführungs|Bebauungs)(plan)/, "$1&shy;$2")}</h2>
       ${adr ? `<span class="ov-planname">${esc(planZeile)}</span>` : ""}
       <span class="ov-peek" id="ovPeek"></span></div>
-    ${typeof CHECKS === "undefined" ? "" : `<button type="button" class="ov-box ov-row" data-go="denkmal"><span class="ov-label">Denkmalschutz<small>Laut Denkmalliste der Stadt</small></span><b class="ov-val">wird geprüft …</b><span class="ov-more">›</span></button>
-      <button type="button" class="ov-box ov-row" data-go="erhaltung"><span class="ov-label">Extra Genehmigung für Abriss oder Umbau?<small>Wenn das Ortsbild geschützt ist (Erhaltungsgebiet)</small></span><b class="ov-val">wird geprüft …</b><span class="ov-more">›</span></button>`}
+    ${typeof CHECKS === "undefined" ? "" : `<div class="ov-box ov-row ov-schutz" id="ovSchutz"><span class="ov-label">Besonderer baulicher Schutz<small>Denkmal oder Erhaltungsverordnung</small></span><b class="ov-val">wird geprüft …</b></div>`}
     <button type="button" class="ov-build" data-go="calc" id="ovBuild"></button>
     <button type="button" class="ov-box ov-row ov-pro" data-pro="start"><span class="ov-label">${LOCK}Vollständiger Bericht<small>Vermaßter Grundstücksplan, alle Werte, Originalbebauungsplan, 3D-Ansicht, als PDF</small><span class="ov-neu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>Neu: Bauvorhaben in 3D zeichnen</span></span><span class="ov-more">›</span></button>`;
-  cur.hasPlan = !!main;
+  cur.hasPlan = !!main; renderSchutz();
   rep = {planRoh: main && gilt ? planName(main.props) : "", place: placeName, plan: main ? name : "Kein Bebauungsplan (§ 34 BauGB)", status: !main ? "" : gilt ? "festgestellt" + (sum?.festgestellt ? " " + sum.festgestellt : "") : "im Verfahren", flst: plotNumber(lastPlot), area: lastPlot?.area, areaAmtlich: !!lastPlot?.areaAmtlich, links: main ? pdfLinks(main) : []};
 }
 // Adresse für die Überschrift: „Lemsahler Landstraße 272, 22397 Hamburg“ → „Lemsahler Landstraße 272“; Kartenklick und Koordinaten haben (noch) keine
@@ -4449,8 +4458,7 @@ function ovSet(id, cls) {
     if (v.length < 2 && !v.includes("hit")) return;
     cls = v.includes("hit") ? "hit" : v.includes("unk") ? "unk" : "ok"; id = "erhaltung";
   }
-  const b = qs(`#overview [data-go="${id}"]`); if (!b) return;
-  b.classList.remove("ok", "hit", "unk"); b.classList.add(cls); b.querySelector(".ov-val").textContent = {hit: "Ja", ok: "Nein", unk: "Unbekannt"}[cls];
+  if (SCHUTZ.some(([s]) => s === id)) { (cur.schutz ||= {})[id] = cls; renderSchutz(); }
   if (id === "denkmal") { cur.dm = cls; renderPeek(); }
 }
 // Eckdaten für das zugeklappte Blatt auf dem Handy: Fläche, Geschosse, Denkmal
@@ -5345,7 +5353,7 @@ function remember(kauf) { const k = keyOf(); if (!k) return; try { const o = kep
 // Deckblatt füllen; läuft vor jedem Druck des bezahlten Berichts (auch über das Browser-Menü)
 function prepareReport() {
   const nr = rep.nr ||= berichtNr(), date = new Date().toLocaleDateString("de-DE");
-  const dm = qs('#overview [data-go="denkmal"] .ov-val')?.textContent || "nicht geprüft", erh = qs('#overview [data-go="erhaltung"] .ov-val')?.textContent || "nicht geprüft";
+  const jn = id => ({hit: "Ja", ok: "Nein", unk: "Unbekannt"})[cur.schutz?.[id]] || "nicht geprüft", dm = jn("denkmal"), erh = jn("erhaltung"), soz = jn("soziale");
   const tiles = [...document.querySelectorAll("#ovBuild .big > span")].map(t => `<span><b>${esc(t.querySelector("b")?.textContent || "")}</b><span>${esc(t.querySelector(":scope > span")?.textContent || "")}</span></span>`).join("");
   const img = rep.img || mapImage(), row = (k, v) => v ? `<tr><th>${esc(k)}</th><td>${v}</td></tr>` : "";
   const k = typeof Bericht !== "undefined" && Bericht.kurz ? Bericht.kurz() : {brw: "", hin: []};
@@ -5354,7 +5362,7 @@ function prepareReport() {
   $("repCover").innerHTML = `<p class="rep-brand"><img class="rep-logo" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 215 213' width='215' height='213'%3E%3Cpath d='M0 68 117 0v73L70 100v113H0ZM135 118l80-46v141h-80Z' fill='%2315202b'/%3E%3C/svg%3E"><span><b>MoinPlan</b><small>Baurecht Hamburg</small></span></p>
     <h1>Grundstücksbericht</h1><p class="rep-sub">${esc(rep.place || "")}<br>Nr. ${nr} · erstellt am ${date}</p>
     <div class="rep-kurz"><h2>Kurzfassung – Alles auf einen Blick</h2>
-    <table>${row("Flurstück", esc(rep.flst || ""))}${row("Grundstücksfläche", rep.area ? (rep.areaAmtlich ? fmt(rep.area) + " m² (amtlich, Liegenschaftskataster)" : "ca. " + fmt(rep.area) + " m² (aus der Karte gerechnet)") : "")}${row("Bebauungsplan", esc(rep.plan || "") + (rep.status ? `, ${esc(rep.status)}` : ""))}${row("Denkmalschutz (laut Denkmalliste)", esc(dm))}${row("Erhaltungsgebiet (Genehmigung für Abriss oder Umbau)", esc(erh))}${row("Bodenrichtwert", esc(k.brw))}</table>
+    <table>${row("Flurstück", esc(rep.flst || ""))}${row("Grundstücksfläche", rep.area ? (rep.areaAmtlich ? fmt(rep.area) + " m² (amtlich, Liegenschaftskataster)" : "ca. " + fmt(rep.area) + " m² (aus der Karte gerechnet)") : "")}${row("Bebauungsplan", esc(rep.plan || "") + (rep.status ? `, ${esc(rep.status)}` : ""))}${row("Denkmalschutz (laut Denkmalliste)", esc(dm))}${row("Soziale Erhaltungsverordnung", esc(soz))}${row("Städtebauliche Erhaltungsverordnung", esc(erh))}${row("Bodenrichtwert", esc(k.brw))}</table>
     ${tiles ? `<h3>Was darf ich laut Bebauungsplan bauen?</h3><div class="big">${tiles}</div>${/ca\. /.test(tiles) ? `<p class="rep-legal">ca. = von MoinPlan gerechnet (Grundstücksfläche mal GRZ bzw. GFZ oder Baufenster), ein Überschlag zur Orientierung.</p>` : ""}` : ""}
     <h3>Darauf sollten Sie achten</h3>${hin.length ? `<ul class="rep-hin">${hin.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : k.fehlt ? "" : `<p class="rep-ok">In den geprüften Daten der Stadt ist nichts Besonderes aufgefallen (Denkmal, Erhaltung, Schutzgebiete, Hochwasser, Fluglärm, Archäologie u. a.).</p>`}${k.fehlt ? `<p class="rep-ok">Einige Dienste der Stadt waren beim Erstellen nicht erreichbar. Diese Prüfungen fehlen hier, bitte im Bericht nachsehen oder beim Bezirksamt erfragen.</p>` : ""}
     ${img ? `<h3>Lage</h3><img src="${img}" alt="Kartenausschnitt">` : ""}
