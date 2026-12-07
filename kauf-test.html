@@ -615,6 +615,14 @@ body.bezahlt .ov-lock { display: none; }
 .ov-erkannt { display: none; margin: 0; font-size: 14px; line-height: 1.4; color: var(--muted); }
 .ov-zone.erkannt:not(.offen) .ov-erkannt { display: block; }
 .ov-zone.erkannt:not(.offen) select { display: none; }
+/* Hinweis: Lage vor dem Kauf wählen (Michel 7.12.), in der Übersicht und im Kaufdialog */
+.ov-zone-kauf, .pro-lage p { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.ov-zone.fehlt .ov-zone-kauf, .pro-lage.fehlt p { color: var(--warn); font-weight: 600; }
+body.bezahlt .ov-zone-kauf { display: none; }
+.pro-lage { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--fill); }
+.pro-lage.fehlt { background: var(--warn-soft); }
+.pro-lage label { font-size: 15px; font-weight: 600; }
+.pro-lage select { width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 .linkbtn { all: unset; color: var(--accent); cursor: pointer; font-weight: 600; }
 .linkbtn:focus-visible { outline: 2px solid var(--accent); border-radius: 4px; }
 .ov-erkl { background: var(--panel); box-shadow: var(--shadow); border-radius: 22px; padding: 12px 14px; font-size: 14px; }
@@ -4438,7 +4446,7 @@ function ovZone() {
   if (!need) { oz?.remove(); renderErkl(); return; }
   if (!oz) {
     oz = Object.assign(document.createElement("div"), {id: "ovZone", className: "ov-zone"});
-    oz.innerHTML = `<label class="ov-label" for="ovZoneSel">Lage meines Grundstücks</label><p class="ov-erkannt"><span></span> <button type="button" class="linkbtn">Ändern</button></p><select id="ovZoneSel"></select>`;
+    oz.innerHTML = `<label class="ov-label" for="ovZoneSel">Lage meines Grundstücks</label><p class="ov-erkannt"><span></span> <button type="button" class="linkbtn">Ändern</button></p><select id="ovZoneSel"></select><p class="ov-zone-kauf"></p>`;
     oz.querySelector(".linkbtn").addEventListener("click", () => { oz.classList.add("offen"); oz.querySelector("select").focus(); });
     $("ovBuild").after(oz);
     oz.querySelector("select").addEventListener("change", e => { if (d) { d.value = e.target.value; d.dispatchEvent(new Event("change")); } });
@@ -4447,7 +4455,8 @@ function ovZone() {
   sel.innerHTML = d ? d.innerHTML : "";
   sel.value = d ? d.value : "";
   const erkannt = !!(cur.zone && sel.value);
-  oz.classList.toggle("erkannt", erkannt);
+  oz.classList.toggle("erkannt", erkannt); oz.classList.toggle("fehlt", !sel.value);
+  oz.querySelector(".ov-zone-kauf").textContent = sel.value ? "Bitte prüfen Sie die Lage vor dem Kauf des Berichts. Der Bericht wird für diese Lage erstellt." : "Wichtig: Bitte wählen Sie die Lage vor dem Kauf des Berichts. Der Bericht wird für diese Lage erstellt.";
   if (erkannt) oz.querySelector(".ov-erkannt span").textContent = "Automatisch erkannt: " + (sel.selectedOptions[0]?.textContent || "");
   renderErkl();
 }
@@ -5215,6 +5224,7 @@ const PRO_VIEWS = {
       <li><b>Hinweise zu Heizen und Energie</b>Wärmenetz, Wärmepumpe und Erdwärme in Ihrem Gebiet, Solar-Eignung vom Dach und die Gründachpflicht ab 2027.</li>
       <li><b>Gut vorbereitet ins Gespräch</b>Für Architekt, Bezirksamt, Bank oder Käufer: das Wichtigste auf Seite 1, Links zu den Originalbebauungsplänen und Ihre zuständige Behörde.</li>
     </ul>
+    ${lageWahl()}
     <div class="pro-price"><span>Einmalig für dieses Grundstück<small>Kein Abo. 30 Tage auf diesem Gerät abrufbar.</small></span><b>${PRO.preis}<small>Gesamtpreis${PRO.steuer ? ". " + esc(PRO.steuer) : ""}</small></b></div>
     <label class="pro-check"><input type="checkbox" id="proOk1"><span>Ich stimme ausdrücklich zu, dass MoinPlan vor Ablauf der Widerrufsfrist mit der Bereitstellung des Berichts beginnt.</span></label>
     <label class="pro-check"><input type="checkbox" id="proOk2"><span>Mir ist bekannt, dass ich dadurch mein Widerrufsrecht verliere.</span></label>
@@ -5248,6 +5258,19 @@ const PRO_VIEWS = {
     <button type="button" class="ghost wide" data-pro="close">Im Browser ansehen</button>
     <p class="legal">Auf diesem Gerät bleibt der Bericht 30 Tage freigeschaltet.</p>`
 };
+// Kaufdialog: Lage des Grundstücks vor dem Kauf wählen bzw. prüfen, wenn der Plan mehrere Bereiche hat (gleiche Auswahl wie in der Übersicht)
+const LAGE_TXT = v => v ? "Bitte vor dem Kauf prüfen: Der Bericht wird für die gewählte Lage erstellt." : "Bitte wählen Sie vor dem Kauf die Lage Ihres Grundstücks. Der Bericht wird für diese Lage erstellt.";
+function lageWahl() {
+  const d = $("zoneSel"), s = cur.sum;
+  if (!d || !s || !cur.hasPlan || bezahlt || !(s.zones.length > 1 || !cur.zone)) return "";
+  const opts = [...d.options].map(o => `<option value="${esc(o.value)}"${o.value === d.value ? " selected" : ""}>${esc(o.textContent)}</option>`).join("");
+  return `<div class="pro-lage${d.value ? "" : " fehlt"}"><label for="proLage">Lage Ihres Grundstücks</label><select id="proLage">${opts}</select><p>${LAGE_TXT(d.value)}</p></div>`;
+}
+proIn.addEventListener("change", e => {
+  if (e.target.id !== "proLage") return;
+  const d = $("zoneSel"); if (d) { d.value = e.target.value; d.dispatchEvent(new Event("change")); }
+  const b = e.target.closest(".pro-lage"); b.classList.toggle("fehlt", !e.target.value); b.querySelector("p").textContent = LAGE_TXT(e.target.value);
+});
 function proView(v) { if (!bezahlt && (v === "start" || v === "report")) { zaehle("kaufdialog", zaehlArt); try { Bericht.warm(lastPlot, true); } catch { /* Vorladen ist nur Tempo */ } }
   proIn.innerHTML = PRO_VIEWS[v](); proIn.parentElement.scrollTop = 0; if (!proDlg.open) proDlg.showModal(); }
 proDlg.addEventListener("click", e => { if (e.target === proDlg) proDlg.close(); });
