@@ -4972,7 +4972,14 @@ document.addEventListener("keydown", e => {
   e.preventDefault();
 });
 // Gekaufter Bericht + eingezeichnetes Vorhaben: oben "Jetzt im Bericht ansehen" statt "Zurück zur Karte" (Michel 6.12.)
-function v3ZurueckText(zumBericht) { $("v3closeT").textContent = zumBericht ? "Jetzt im Bericht ansehen" : "Zurück zur Karte"; $("v3close").classList.toggle("zumbericht", zumBericht); }
+// Bericht schon per Mail bekommen (echter Kauf über den Server): "Bericht erneut senden" – neues PDF mit Vorhaben geht noch einmal per Mail raus (Michel 7.12.)
+function v3ZurueckText(zumBericht) { $("v3closeT").textContent = zumBericht ? (rep.kauf && CFG.server ? "Bericht erneut senden" : "Jetzt im Bericht ansehen") : "Zurück zur Karte"; $("v3close").classList.toggle("zumbericht", zumBericht); }
+function mpHinweis(t) { // kurze Meldung unten in der Mitte
+  let e = $("mpToast");
+  if (!e) { e = document.createElement("div"); e.id = "mpToast"; e.setAttribute("role", "status"); e.style.cssText = "position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;width:max-content;max-width:min(92vw,520px);padding:12px 18px;border-radius:14px;background:rgba(28,28,30,.94);color:#fff;font-size:15px;line-height:1.4;box-shadow:0 8px 30px rgba(0,0,0,.35);transition:opacity .3s;text-align:center;pointer-events:none"; document.body.appendChild(e); }
+  e.textContent = t; e.style.opacity = "1"; clearTimeout(e._t); e._t = setTimeout(() => { e.style.opacity = "0"; }, 7000);
+}
+let sendenWunsch = false; // nach dem nächsten Hochladen des neu gebauten Berichts die Mail noch einmal schicken
 // 3D schließen: Bild vom Vorhaben merken; ist der Bericht schon gekauft, wird er mit dem neuen Vorhaben neu erstellt
 async function close3dUi() {
   const zumBericht = $("v3close").classList.contains("zumbericht") && bezahlt;
@@ -4982,6 +4989,7 @@ async function close3dUi() {
   if (bezahlt && lastPlot && (vh?.ver ?? null) !== (rep.bvVer ?? null)) { Bericht.neu(); unlock(true); }
   bvHinweisZeigen();
   if (zumBericht) { // in den Bericht, an die Karte "Ihr Bauvorhaben" (wird gerade neu gebaut)
+    if (rep.kauf && CFG.server) { sendenWunsch = true; mpHinweis("Ihr Bericht mit dem Bauvorhaben wird erstellt und gleich noch einmal an Ihre E-Mail-Adresse geschickt."); hochladenBald(); }
     bvAusBericht = null; v3ZurueckText(false); openDetail("");
     const t0 = Date.now(), such = () => { const c = qs("#results .rep-bv"); if (c && rep.ready) return c.scrollIntoView({block: "start"}); if (Date.now() - t0 < 20000) setTimeout(such, 250); };
     return such();
@@ -5385,8 +5393,13 @@ async function berichtHochladen(blob) {
     catch (e) { console.warn("PDF für Server", e); return; } finally { hochLaeuft = false; body.remove("report"); }
   }
   if (mine !== rep) return;
-  try { await fetch(`${CFG.server}/api/kauf/${encodeURIComponent(k.id)}/bericht.pdf?t=${encodeURIComponent(k.t)}&fehlt=${encodeURIComponent(ausfaelle().join("|"))}`, {method: "POST", headers: {"Content-Type": "application/pdf"}, body: blob}); }
-  catch (e) { console.warn("PDF hochladen", e); }
+  const senden = sendenWunsch && (View3D.vorhaben?.()?.ver ?? null) === (rep.bvVer ?? null); // nur, wenn dieses PDF das neue Vorhaben schon enthält
+  if (senden) sendenWunsch = false;
+  try {
+    const r = await fetch(`${CFG.server}/api/kauf/${encodeURIComponent(k.id)}/bericht.pdf?t=${encodeURIComponent(k.t)}&fehlt=${encodeURIComponent(ausfaelle().join("|"))}${senden ? "&senden=1" : ""}`, {method: "POST", headers: {"Content-Type": "application/pdf"}, body: blob});
+    if (senden) { const d = await r.json().catch(() => ({})); mpHinweis(r.ok && d.gesendet ? "Der aktualisierte Bericht ist unterwegs. Er kommt in ein paar Minuten per E-Mail." : d.grund || "Senden hat nicht geklappt. Bitte später noch einmal."); }
+  }
+  catch (e) { console.warn("PDF hochladen", e); if (senden) { sendenWunsch = true; mpHinweis("Senden hat nicht geklappt. Bitte prüfen Sie Ihre Internetverbindung."); } }
 }
 // Kauf 30 Tage auf diesem Gerät merken (Vorschau: ohne Konto und ohne Zahlung)
 try { localStorage.removeItem("moinplan-berichte"); localStorage.removeItem("moinplan-berichte-2"); } catch { /* egal */ } // alte Vorschau-Käufe zurückgesetzt (10.11., 19.11.)
