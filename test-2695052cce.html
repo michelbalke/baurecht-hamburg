@@ -4339,7 +4339,7 @@ function renderResult(coord, placeName, plans, plot) {
       const zc = card("Mein Grundstück", `<label class="hint" for="zoneSel">${cur.zone ? "Erkannt über die Flurstücksnummer. Falls falsch, bitte auswählen:" : "Bitte wählen Sie die Lage Ihres Grundstücks:"}</label>
         <select id="zoneSel"><option value="">– Lage wählen –</option>${sum.zones.map(z => `<option value="${esc(z.id)}" ${cur.zone?.id === z.id ? "selected" : ""}>${esc(z.lage)}</option>`).join("")}</select>
         <div id="glance"></div>${sum.zones.length > 1 ? zonenListe(sum) : ""}`);
-      zc.querySelector("#zoneSel").addEventListener("change", e => { const v = e.target.value; cur.zone = v === "amtlich" ? cur.amt : mitAmt(sum.zones.find(z => z.id === v) || null); renderGlance(); updateCalc(); });
+      zc.querySelector("#zoneSel").addEventListener("change", e => { const v = e.target.value; cur.lageManuell = true; cur.zone = v === "amtlich" ? cur.amt : mitAmt(sum.zones.find(z => z.id === v) || null); renderGlance(); updateCalc(); });
       const rl = x => `<dt>${esc(x.t)}</dt><dd>${esc(x.d)}</dd>`, src = document.createElement("div");
       src.className = "srcline";
       src.innerHTML = `<p class="legal">Kurzfassung aus: ${esc(sum.sources)} ${esc(sum.zonesNote)} Verbindlich ist nur der Originalbebauungsplan.</p>
@@ -4456,7 +4456,8 @@ function ovZone() {
   sel.value = d ? d.value : "";
   const erkannt = !!(cur.zone && sel.value);
   oz.classList.toggle("erkannt", erkannt); oz.classList.toggle("fehlt", !sel.value);
-  oz.querySelector(".ov-zone-kauf").textContent = sel.value ? "Bitte prüfen Sie die Lage vor dem Kauf des Berichts. Der Bericht wird für diese Lage erstellt." : "Wichtig: Bitte wählen Sie die Lage vor dem Kauf des Berichts. Der Bericht wird für diese Lage erstellt.";
+  const kauf = oz.querySelector(".ov-zone-kauf"); kauf.hidden = erkannt && !cur.lageManuell; // automatisch erkannt: kein Kauf-Hinweis (Michel 7.12.)
+  kauf.textContent = sel.value ? "Bitte prüfen Sie die Lage vor dem Kauf des Berichts. Der Bericht wird für diese Lage erstellt." : "Wichtig: Bitte wählen Sie die Lage vor dem Kauf des Berichts. Der Bericht wird für diese Lage erstellt.";
   if (erkannt) oz.querySelector(".ov-erkannt span").textContent = "Automatisch erkannt: " + (sel.selectedOptions[0]?.textContent || "");
   renderErkl();
 }
@@ -5262,7 +5263,7 @@ const PRO_VIEWS = {
 const LAGE_TXT = v => v ? "Bitte vor dem Kauf prüfen: Der Bericht wird für die gewählte Lage erstellt." : "Bitte wählen Sie vor dem Kauf die Lage Ihres Grundstücks. Der Bericht wird für diese Lage erstellt.";
 function lageWahl() {
   const d = $("zoneSel"), s = cur.sum;
-  if (!d || !s || !cur.hasPlan || bezahlt || !(s.zones.length > 1 || !cur.zone)) return "";
+  if (!d || !s || !cur.hasPlan || bezahlt || !(s.zones.length > 1 || !cur.zone) || (cur.zone && d.value && !cur.lageManuell)) return ""; // automatisch erkannt: kein Hinweis
   const opts = [...d.options].map(o => `<option value="${esc(o.value)}"${o.value === d.value ? " selected" : ""}>${esc(o.textContent)}</option>`).join("");
   return `<div class="pro-lage${d.value ? "" : " fehlt"}"><label for="proLage">Lage Ihres Grundstücks</label><select id="proLage">${opts}</select><p>${LAGE_TXT(d.value)}</p></div>`;
 }
