@@ -1041,6 +1041,11 @@ body.bezahlt .ov-neu { display: none; }
 .pro-check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--navy); }
 .pro-agb { margin: 0; font-size: 12.5px; color: var(--muted); }
 .pro [data-pro="kaufen"]:disabled { opacity: .45; cursor: default; }
+/* Dienst der Stadt nicht erreichbar (Michel 7.12.): sichtbar markieren, nach dem Kauf liefert der Server es per E-Mail nach */
+.pro-ausfall { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); font-size: 13px; line-height: 1.4; }
+.pro-ausfall b { color: var(--warn); }
+.hint.na { color: var(--warn); }
+.rep-ausfall { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--warn-soft); }
 .pro-note { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-size: 13px; line-height: 1.4; }
 .pro .pro-d { margin: 0; }
 .pro-danke { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 6px 0 2px; }
@@ -3069,7 +3074,7 @@ const Bericht = (() => {
     const src = `${RASTER}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=bp_raster&STYLES=&CRS=EPSG:25832&BBOX=${bb.map(v => v.toFixed(2))}&WIDTH=1800&HEIGHT=1200&FORMAT=image/png`;
     let img = null; // der Dienst ist mal schnell, mal langsam und antwortet manchmal erst beim zweiten Mal
     for (let i = 0; i < 3 && !img; i++) { if (i) await new Promise(res => setTimeout(res, 1500 * i)); img = await loadImg(src + (i ? "&_=" + i : ""), true); }
-    if (!img) return "";
+    if (!img) return null; // Dienst nicht erreichbar (anders als "": an dieser Stelle gibt es keinen gescannten Plan)
     const cv = Object.assign(document.createElement("canvas"), {width: 1800, height: 1200}), ctx = cv.getContext("2d");
     ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 1800, 1200); ctx.drawImage(img, 0, 0, 1800, 1200);
     try { // leeres Bild (kein gescannter Plan an dieser Stelle) erkennen
@@ -3250,8 +3255,8 @@ const Bericht = (() => {
     return { wert: `ca. ${euro(lo * area)} bis ${euro(hi * area)}`, rechnung: `${m0(area)}\u00a0m² × ${m0(lo)} bis ${m0(hi)}\u00a0€/m², je nachdem ob Ein- oder Mehrfamilienhäuser gebaut werden dürfen` };
   }
   function wissenHtml(w, area) {
-    if (!w) return "";
-    const rows = [], na = `<span class="hint">Dienst nicht erreichbar, bitte selbst prüfen.</span>`, yes = t => `<b class="warn">Ja.</b> ${t}`, no = t => `<b class="ok">Nein.</b> ${t}`;
+    if (!w) return naKarte("Lage und Umwelt");
+    const rows = [], na = naX(), yes = t => `<b class="warn">Ja.</b> ${t}`, no = t => `<b class="ok">Nein.</b> ${t}`;
     const names = fs => [...new Set(fs.map(f => f.props.gebietsname || f.props.schutzgebiet || f.props.name).filter(Boolean))].slice(0, 2).map(esc).join(", ");
     // Natur und Landschaft
     const sg = [w.lsg, w.nsg, w.nd, w.ffh];
@@ -3274,9 +3279,11 @@ const Bericht = (() => {
     return `<div>${rowsHtml(rows)}<p class="hint">Aus offenen Daten der Stadt Hamburg (Schutzgebiete, Hochwasser, Fluglärm, Lärmkarten, Bodendenkmale, Straßenbäume, Bebauungs- und Flächennutzungsplan, Wasserschutz, Bauschutzbereich, Grundwasser, Versickerung). Baulasten, Altlasten und Grundbuch sind dort nicht frei verfügbar: Auskunft gibt das Bezirksamt (Baulastenverzeichnis) und das Grundbuchamt.</p></div>`;
   }
 
-  const NA = `<span class="hint">Dienst nicht erreichbar, bitte selbst prüfen.</span>`;
+  // Dienst der Stadt nicht erreichbar: markiert (.na), nach dem Kauf liefert der Server es per E-Mail nach (naHtml/ausfaelle in index.html)
+  const naX = (was, tag) => typeof naHtml === "function" ? naHtml(was, tag) : `<span class="hint na">Dienst der Stadt gerade nicht erreichbar.</span>`;
+  const naKarte = was => `<div>${naX(was, "p")}</div>`;
   function brwRows(w, area) {
-    const rows = [], na = NA;
+    const rows = [], na = naX();
     // Bodenrichtwert
     if (w.brw == null) rows.push(["Bodenrichtwert", na]);
     else if (!w.brw.werte.length) rows.push(["Bodenrichtwert", `<span class="hint">Für diese Lage gibt es keinen Bodenrichtwert für Wohnhäuser (z. B. Grün- oder Gewerbefläche).</span>`]);
@@ -3287,7 +3294,7 @@ const Bericht = (() => {
     return rows;
   }
   function energieRows(w) {
-    const rows = [], na = NA;
+    const rows = [], na = naX();
     // Solar
     if (w.solar == null) rows.push(["Solar auf dem Dach", na]);
     else if (!w.solar.length) rows.push(["Solar auf dem Dach", `<span class="hint">Für die Gebäude auf dem Grundstück gibt es keine Solar-Auswertung (z. B. unbebaut).</span>`]);
@@ -3306,7 +3313,7 @@ const Bericht = (() => {
   }
   // ---------- Bodenrichtwert im Zeitverlauf: kleines Liniendiagramm (amtliche Werte je Jahrgang) ----------
   function brwHtml(w, area) {
-    if (!w) return "";
+    if (!w) return naKarte("Bodenrichtwert");
     const kopf = rowsHtml(brwRows(w, area));
     const v = w?.brw?.verlauf?.filter(s => s.pts.length >= 3); if (!v?.length) return `<div>${kopf}</div>`;
     const W = 340, H = 180, L = 46, R = 14, T = 12, B = 24, COL = ["var(--accent)", "var(--ok)"];
@@ -3380,7 +3387,7 @@ const Bericht = (() => {
     r.querySelectorAll(".mkslot").forEach(s => {
       const wo = mk?.sicher ? "Ihr Grundstück rot umrandet" : "Ihre Adresse mit rotem X markiert";
       const ids = s.dataset.mk.split(" "), ts = (mk?.tiles || []).filter(x => ids.includes(x.id) && !x.leer), laerm = !!s.dataset.laerm;
-      if (!ts.length) { if (laerm) s.innerHTML = mk ? `In der Lärmkarte der Stadt hier kein Eintrag. Die Karte zeigt Lärm ab 55 dB(A) im Mittel über Tag, Abend und Nacht.` : `<span class="hint">Die Lärmkarte der Stadt war gerade nicht erreichbar.</span>`; else s.remove(); return; }
+      if (!ts.length) { if (laerm) s.innerHTML = mk ? `In der Lärmkarte der Stadt hier kein Eintrag. Die Karte zeigt Lärm ab 55 dB(A) im Mittel über Tag, Abend und Nacht.` : naX("Lärmkarte"); else s.remove(); return; }
       s.innerHTML = `${laerm ? `Laut Lärmkarte der Stadt (Mittel über Tag, Abend und Nacht):` : ""}<div class="mkrow">${ts.map(x => `<figure class="mkf"><img src="${x.img}" alt="${esc(x.name)}: Karte der Stadt, ${wo}"><figcaption>${laerm || ts.length > 1 ? `<b>${esc(x.name)}</b>` : ""}${x.leg ? `<span class="mkleg"><img src="${x.leg}" alt="Legende ${esc(x.name)}"></span>` : ""}</figcaption></figure>`).join("")}</div>
         <span class="hint">Karte der Stadt, ${wo}, Ausschnitt etwa ${m0(mk.w)} m breit. Quelle: Freie und Hansestadt Hamburg (BUKEA; Stadtplan: LGV), Datenlizenz Deutschland 2.0.</span>`;
     });
@@ -3406,9 +3413,9 @@ const Bericht = (() => {
   const AMPEL = {gruen: "Grün", gelb: "Gelb", rot: "Rot"};
   const httpsUrl = u => isUrl(u) ? u.replace(/^http:\/\//, "https://") : "";
   function waHtml(w) {
-    if (!w) return "";
+    if (!w) return naKarte("Heizen und Energie");
     const a = w.wa || {art: {}, netz: {}, kwp: {}, luft: {}, erd: {}, koll: {}}, en = energieRows(w);
-    const {art, netz, kwp, luft, erd, koll} = a, rows = w.wa ? [] : [["Wärmeplanung", NA]], satz = t => (t || "").split(/(?<=\.)\s+/)[0];
+    const {art, netz, kwp, luft, erd, koll} = a, rows = w.wa ? [] : [["Wärmeplanung", naX()]], satz = t => (t || "").split(/(?<=\.)\s+/)[0];
     if (netz.flaechenkategorie) { const [kopf, ...rest] = netz.flaechenkategorie.split(":");
       rows.push(["Wärmenetz (z. B. Fernwärme)", `<b>${esc(kopf.trim())}</b>${rest.length ? `<br><span class="hint">${esc(satz(rest.join(":").trim()))}</span>` : ""}<div class="mkslot" data-mk="netz"></div>`]); }
     if (art.eignung_waermenetz || art.eignung_dezentral) rows.push(["Eignung laut Wärmeplanung", [art.eignung_waermenetz && `Wärmenetz: <b>${esc(art.eignung_waermenetz)}</b>`,
@@ -3469,7 +3476,7 @@ const Bericht = (() => {
     const pre = warm(plot, true), dataP = pre.data;
 
     const sk = dataP.then(d => {
-      if (!d) return done(cSk, "");
+      if (!d) return done(cSk, naKarte("Vermaßter Grundstücksplan"));
       const rings = plotPs.flatMap(p => p.getCoordinates()), plotPts = plotPs.flatMap(p => p.getCoordinates()[0]);
       const mine = d.bfPs.filter(p => p.getCoordinates()[0].some(c => inAny(plotPs, c)) || plotPts.some(c => p.intersectsCoordinate(c))); // nur Baufenster, die das Grundstück berühren
       const inside = mine.flatMap(p => p.getCoordinates()[0]).filter(c => inAny(plotPs, c));
@@ -3496,7 +3503,7 @@ const Bericht = (() => {
     const wis = (pre.wissen || loadWissen(plotPs, ext)).then(w => { done(cWis, wissenHtml(w, plot.area || plotPs.reduce((a, p) => a + p.getArea(), 0)));
       done(cBrw, brwHtml(w, plot.area || plotPs.reduce((a, p) => a + p.getArea(), 0))); done(cWa, waHtml(w)); });
     const mkP = Promise.all([miniKarten(plotPs, ext, rep?.place).catch(() => null), wis]).then(([mk]) => fillSlots(r, mk));
-    const planImg = pre.plan.then(url => done(cPlan, url ? `<div><img class="rimg" src="${url}" alt="Ausschnitt aus der Planzeichnung rund um die gesuchte Adresse">
+    const planImg = pre.plan.then(url => done(cPlan, url === null ? naKarte("Ausschnitt aus dem Originalbebauungsplan") : url ? `<div><img class="rimg" src="${url}" alt="Ausschnitt aus der Planzeichnung rund um die gesuchte Adresse">
         <p class="hint">Gescannte Planzeichnung der Stadt, Ausschnitt rund um die gesuchte Adresse. Ihr Grundstück ist bewusst nicht markiert: Der gescannte Plan liegt oft ein paar Meter versetzt zur heutigen Karte. Wo Ihr Grundstück liegt, zeigt der vermaßte Grundstücksplan in diesem Bericht. Die Zeichen erklärt die Legende im Originalbebauungsplan (Link in diesem Bericht). Quelle: Freie und Hansestadt Hamburg, dl-de/by-2-0.</p></div>` : ""));
     if (pre.shotVer !== (vh?.ver ?? null)) pre.shot = null; // Foto ohne bzw. mit älterem Vorhaben: neu aufnehmen
     pre.shotVer = vh?.ver ?? null;
@@ -4372,8 +4379,9 @@ function renderSchutz() {
   const el = $("ovSchutz"), g = cur.schutz || {}; if (!el || SCHUTZ.some(([id]) => !g[id])) return;
   const hits = SCHUTZ.filter(([id]) => g[id] === "hit").map(([, t]) => t), cls = hits.length ? "hit" : SCHUTZ.some(([id]) => g[id] === "unk") ? "unk" : "ok";
   el.classList.remove("ok", "hit", "unk"); el.classList.add(cls);
-  el.querySelector(".ov-val").textContent = {hit: "Ja", ok: "Nein", unk: "Unbekannt"}[cls];
-  el.querySelector("small").textContent = hits.length ? "Betrifft: " + hits.join(", ") : "Denkmal oder Erhaltungsverordnung";
+  el.querySelector(".ov-val").textContent = {hit: "Ja", ok: "Nein", unk: "Nicht abrufbar"}[cls];
+  const unks = SCHUTZ.filter(([id]) => g[id] === "unk").map(([, t]) => t);
+  el.querySelector("small").textContent = hits.length ? "Betrifft: " + hits.join(", ") + (unks.length ? ". Nicht abrufbar: " + unks.join(", ") : "") : cls === "unk" ? (rep.kauf ? "Dienst der Stadt nicht erreichbar, kommt per E-Mail nach" : "Dienst der Stadt gerade nicht erreichbar") : "Denkmal oder Erhaltungsverordnung";
 }
 // Erste Ergebnisseite: Planname, Denkmalschutz ja/nein und gleich, was gebaut werden darf; alles Weitere auf der Detailseite
 function renderOverview(main, sum, placeName) {
@@ -4476,7 +4484,7 @@ function renderPeek() {
   const el = $("ovPeek"); if (!el) return;
   const kurz = l => /grundstücksfläche/i.test(l) ? "bebaubar" : /grundfläche/i.test(l) ? "Grundfläche" : /^Vollgeschoss/.test(l) ? l : /^Geschossfläche/.test(l) ? "Geschossfläche" : /^mit Garage/.test(l) ? "mit Garage" : l;
   el.innerHTML = (cur.peek || []).map(([b, l]) => /^G[RF]Z$/.test(l) ? `<span>${l} <b>${esc(String(b))}</b></span>` : `<span><b>${esc(String(b).replace(/^höchstens /, "max. "))}</b> ${esc(kurz(l))}</span>`).join("")
-    + (cur.dm ? `<span class="${cur.dm}">${{hit: "<b>Baudenkmal</b>", ok: "<b>✓</b> kein Denkmal", unk: "Denkmal <b>?</b>"}[cur.dm]}</span>` : "")
+    + (cur.dm ? `<span class="${cur.dm}">${{hit: "<b>Baudenkmal</b>", ok: "<b>✓</b> kein Denkmal", unk: "Denkmal <b>nicht abrufbar</b>"}[cur.dm]}</span>` : "")
     + `<span class="ov-mehr" aria-hidden="true">Alle Infos<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>`; // Architektin: zeigen, dass unten noch mehr kommt
 }
 
@@ -5149,7 +5157,7 @@ async function runChecks(coord, plot, id) {
     const el = qs(`#checksList li[data-id="${CSS.escape(k.id)}"]`);
     if (!el || id !== queryId) return;
     const set = (cls, html) => { el.className = cls; el.innerHTML = `<b>${esc(k.label)}</b>: ${html}`; ovSet(k.id, cls); };
-    if (t == null) return set("unk", `<span class="hint">Dienst nicht erreichbar, bitte selbst beim Bezirksamt erfragen.</span>`);
+    if (t == null) return set("unk", naHtml());
     const hits = (k.oaf ? t.filter(f => !/^StErhVO/i.test(f.props.xpPlanName || "")) : readGml(t)).filter(f => buf > 0 ? !f.geometry || f.geometry.intersectsExtent(ext) : touches(f.geometry, pg, ext));
     if (!hits.length) return set("ok", esc(k.none));
     const names = [...new Set(hits.map(f => k.oaf ? erhaltungsName(f.props) : (k.nameAttrs || []).map(a => f.props[a]).find(Boolean)).filter(Boolean).map(shortName))].slice(0, 3);
@@ -5196,6 +5204,16 @@ function showCard(title, msg) { body.remove("detail"); $("overview").innerHTML =
 // ---------- Vollständiger Bericht (Vorschau, noch ohne Bezahlung) ----------
 // bezahlung: erst true, wenn ein Zahlungsanbieter angeschlossen ist; steuer: Hinweis am Preis (Kleinunternehmer oder inkl. USt.), leer bis Michel es festlegt
 const PRO = {preis: "34,99 €", bezahlung: true, steuer: ""};
+// Dienst der Stadt nicht erreichbar: Angabe als .na markieren. Nach einem echten Kauf prüft der Server weiter und schickt den ergänzten Bericht per E-Mail (AGB § 5).
+const naText = () => rep.kauf ? "Dienst der Stadt gerade nicht erreichbar. Wir liefern diese Angabe per E-Mail nach." : "Dienst der Stadt gerade nicht erreichbar. Bitte später noch einmal suchen.";
+const naHtml = (was, tag = "span") => `<${tag} class="hint na"${was ? ` data-na="${esc(was)}"` : ""}>${naText()}</${tag}>`;
+// Was im Bericht gerade fehlt (Namen der Zeilen bzw. Karten); Text der Markierungen an Kauf-Stand anpassen
+function ausfaelle() {
+  const r = $("results"); if (!r) return [];
+  return [...new Set([...r.querySelectorAll(".na")].map(e => { e.textContent = naText();
+    return (e.dataset.na || e.closest("li")?.querySelector("b")?.textContent || e.closest("tr")?.querySelector("th")?.textContent || e.closest("section")?.querySelector("h2")?.textContent || "").trim(); })
+    .filter(Boolean).map(t => /denkmal/i.test(t) && !/bodendenkmal|naturdenkmal/i.test(t) ? "Denkmalschutz" : t))]; // vier Denkmal-Prüfungen = ein Dienst
+}
 let rep = {}, lastPlot = null, bezahlt = false, zaehlArt = ""; // bezahlt: Vorschau, gilt nur bis zum Neuladen
 const proDlg = $("pro"), proIn = $("proIn");
 const proHead = t => `<div class="pro-top"><h3 id="proH">${esc(t)}</h3><button type="button" class="ghost" data-pro="close">Schließen</button></div>${rep.place ? `<p class="pro-for">Für ${esc(rep.place)}${rep.flst ? " · Flurstück " + esc(rep.flst) : ""}</p>` : ""}`;
@@ -5229,6 +5247,8 @@ const PRO_VIEWS = {
     <div class="pro-price"><span>Einmalig für dieses Grundstück<small>Kein Abo. 30 Tage auf diesem Gerät abrufbar.</small></span><b>${PRO.preis}<small>Gesamtpreis${PRO.steuer ? ". " + esc(PRO.steuer) : ""}</small></b></div>
     <label class="pro-check"><input type="checkbox" id="proOk1"><span>Ich stimme ausdrücklich zu, dass MoinPlan vor Ablauf der Widerrufsfrist mit der Bereitstellung des Berichts beginnt.</span></label>
     <label class="pro-check"><input type="checkbox" id="proOk2"><span>Mir ist bekannt, dass ich dadurch mein Widerrufsrecht verliere.</span></label>
+    ${(a => a.length ? `<p class="pro-ausfall"><b>Gerade nicht abrufbar: ${esc(a.join(", "))}.</b> Ein Dienst der Stadt antwortet im Moment nicht. Sie bekommen den Bericht trotzdem sofort, diese Angaben sind darin markiert. Sobald der Dienst wieder erreichbar ist, schicken wir Ihnen den ergänzten Bericht kostenlos per E-Mail (§ 5 AGB).</p>`
+      : `<p class="pro-agb">Ist beim Erstellen ein Dienst der Stadt nicht erreichbar, liefern wir die fehlenden Angaben kostenlos per E-Mail nach (§ 5 AGB).</p>`)(ausfaelle())}
     <p class="pro-agb">Es gelten unsere <a href="agb.html" target="_blank">AGB</a>. Hinweise zum <a href="widerruf.html" target="_blank">Widerrufsrecht</a> und zum <a href="datenschutz.html" target="_blank">Datenschutz</a>.</p>
     ${PRO.bezahlung ? "" : `<p class="pro-note">Vorschau: Die Bezahlung ist noch nicht eingebaut. Es kommt kein Kauf zustande und der Bericht wird kostenlos freigeschaltet.</p>`}
     <button type="button" class="wide" data-pro="kaufen" disabled>${PRO.bezahlung ? "Zahlungspflichtig bestellen" : "Vorschau: Bericht kostenlos ansehen"}</button>
@@ -5344,7 +5364,7 @@ function unlock(quiet, kauf) {
   if (o) { delete o.dataset.pro; o.dataset.go = ""; o.querySelector(".ov-label").innerHTML = "Vollständiger Bericht<small>Freigeschaltet: lesen oder als PDF speichern</small>"; }
   if (!quiet && !body.contains("detail")) openDetail("");
   rep.ready = false; const mine = rep;
-  Bericht.build($("results"), lastPlot, rep).catch(() => {}).then(() => { mine.ready = true; if (mine === rep) { bvOben(); hochladenBald(); document.querySelectorAll('[data-pro="pdf"]').forEach(b => { b.disabled = false; b.textContent = "Als PDF speichern"; }); if (druck) druckFertig(); } });
+  Bericht.build($("results"), lastPlot, rep).catch(() => {}).then(() => { mine.ready = true; if (mine === rep) { ausfaelle(); renderSchutz(); bvOben(); hochladenBald(); document.querySelectorAll('[data-pro="pdf"]').forEach(b => { b.disabled = false; b.textContent = "Als PDF speichern"; }); if (druck) druckFertig(); } });
   remember(kauf); ausleseHinweis(kauf);
   if (!quiet) proView("frei");
   document.querySelectorAll('[data-pro="pdf"]').forEach(b => { b.disabled = !rep.ready; if (!rep.ready) b.textContent = "Bericht wird fertiggestellt …"; });
@@ -5365,7 +5385,7 @@ async function berichtHochladen(blob) {
     catch (e) { console.warn("PDF für Server", e); return; } finally { hochLaeuft = false; body.remove("report"); }
   }
   if (mine !== rep) return;
-  try { await fetch(`${CFG.server}/api/kauf/${encodeURIComponent(k.id)}/bericht.pdf?t=${encodeURIComponent(k.t)}`, {method: "POST", headers: {"Content-Type": "application/pdf"}, body: blob}); }
+  try { await fetch(`${CFG.server}/api/kauf/${encodeURIComponent(k.id)}/bericht.pdf?t=${encodeURIComponent(k.t)}&fehlt=${encodeURIComponent(ausfaelle().join("|"))}`, {method: "POST", headers: {"Content-Type": "application/pdf"}, body: blob}); }
   catch (e) { console.warn("PDF hochladen", e); }
 }
 // Kauf 30 Tage auf diesem Gerät merken (Vorschau: ohne Konto und ohne Zahlung)
@@ -5377,7 +5397,7 @@ function remember(kauf) { const k = keyOf(); if (!k) return; try { const o = kep
 // Deckblatt füllen; läuft vor jedem Druck des bezahlten Berichts (auch über das Browser-Menü)
 function prepareReport() {
   const nr = rep.nr ||= berichtNr(), date = new Date().toLocaleDateString("de-DE");
-  const jn = id => ({hit: "Ja", ok: "Nein", unk: "Unbekannt"})[cur.schutz?.[id]] || "nicht geprüft", dm = jn("denkmal"), erh = jn("erhaltung"), soz = jn("soziale");
+  const jn = id => ({hit: "Ja", ok: "Nein", unk: rep.kauf ? "Noch nicht abrufbar, kommt per E-Mail nach" : "Nicht abrufbar"})[cur.schutz?.[id]] || "nicht geprüft", dm = jn("denkmal"), erh = jn("erhaltung"), soz = jn("soziale");
   const tiles = [...document.querySelectorAll("#ovBuild .big > span")].map(t => `<span><b>${esc(t.querySelector("b")?.textContent || "")}</b><span>${esc(t.querySelector(":scope > span")?.textContent || "")}</span></span>`).join("");
   const img = rep.img || mapImage(), row = (k, v) => v ? `<tr><th>${esc(k)}</th><td>${v}</td></tr>` : "";
   const k = typeof Bericht !== "undefined" && Bericht.kurz ? Bericht.kurz() : {brw: "", hin: []};
@@ -5388,7 +5408,7 @@ function prepareReport() {
     <div class="rep-kurz"><h2>Kurzfassung – Alles auf einen Blick</h2>
     <table>${row("Flurstück", esc(rep.flst || ""))}${row("Grundstücksfläche", rep.area ? (rep.areaAmtlich ? fmt(rep.area) + " m² (amtlich, Liegenschaftskataster)" : "ca. " + fmt(rep.area) + " m² (aus der Karte gerechnet)") : "")}${row("Bebauungsplan", esc(rep.plan || "") + (rep.status ? `, ${esc(rep.status)}` : ""))}${row("Denkmalschutz (laut Denkmalliste)", esc(dm))}${row("Soziale Erhaltungsverordnung", esc(soz))}${row("Städtebauliche Erhaltungsverordnung", esc(erh))}${row("Bodenrichtwert", esc(k.brw))}</table>
     ${tiles ? `<h3>Was darf ich laut Bebauungsplan bauen?</h3><div class="big">${tiles}</div>${/ca\. /.test(tiles) ? `<p class="rep-legal">ca. = von MoinPlan gerechnet (Grundstücksfläche mal GRZ bzw. GFZ oder Baufenster), ein Überschlag zur Orientierung.</p>` : ""}` : ""}
-    <h3>Darauf sollten Sie achten</h3>${hin.length ? `<ul class="rep-hin">${hin.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : k.fehlt ? "" : `<p class="rep-ok">In den geprüften Daten der Stadt ist nichts Besonderes aufgefallen (Denkmal, Erhaltung, Schutzgebiete, Hochwasser, Fluglärm, Archäologie u. a.).</p>`}${k.fehlt ? `<p class="rep-ok">Einige Dienste der Stadt waren beim Erstellen nicht erreichbar. Diese Prüfungen fehlen hier, bitte im Bericht nachsehen oder beim Bezirksamt erfragen.</p>` : ""}
+    <h3>Darauf sollten Sie achten</h3>${hin.length ? `<ul class="rep-hin">${hin.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : k.fehlt ? "" : `<p class="rep-ok">In den geprüften Daten der Stadt ist nichts Besonderes aufgefallen (Denkmal, Erhaltung, Schutzgebiete, Hochwasser, Fluglärm, Archäologie u. a.).</p>`}${(a => a.length ? `<p class="rep-ok rep-ausfall"><b>Noch nicht enthalten:</b> ${esc(a.join(", "))}. Ein Dienst der Stadt war beim Erstellen nicht erreichbar. ${rep.kauf ? "Sobald er wieder erreichbar ist, schicken wir Ihnen den ergänzten Bericht kostenlos per E-Mail." : "Bitte später noch einmal abrufen."}</p>` : k.fehlt ? `<p class="rep-ok">Einige Dienste der Stadt waren beim Erstellen nicht erreichbar. Diese Prüfungen fehlen hier.</p>` : "")(ausfaelle())}
     ${img ? `<h3>Lage</h3><img src="${img}" alt="Kartenausschnitt">` : ""}
     ${rep.links?.length ? `<p class="rep-links"><b>Originalbebauungsplan:</b> ${rep.links.map(l => `<a href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(" · ")}</p>` : ""}</div>
     <p class="rep-legal">Aus offenen Daten der Freien und Hansestadt Hamburg (dl-de/by-2-0), Karte © basemap.de / BKG (2026). Plan-Kurzfassungen mit Hilfe von KI erstellt. Keine Rechtsberatung und keine Genehmigung: Ob gebaut werden darf, entscheidet allein das Bauamt (Bezirksamt), Sicherheit gibt ein Bauvorbescheid. Ab Seite 2 folgen alle Details, am Ende die Quellen.</p>`;
@@ -5507,7 +5527,7 @@ function ausleseHinweis(kauf) {
 // Server-Druck: alles aufklappen, Deckblatt bauen und dem Druckprogramm melden, dass der Bericht fertig ist
 async function druckFertig() { // Server-PDF: Karte frisch und scharf aufnehmen (Kacheln sind jetzt sicher geladen), dann drucken lassen
   openDetails(); try { const u = await mapImageHi(); if (u) rep.img = u; } catch { /* kleines Kartenbild genügt */ }
-  prepareReport(); body.add("report"); setTimeout(() => { window.__moinplanBericht = "fertig"; }, 1500); }
+  prepareReport(); body.add("report"); window.__moinplanFehlt = ausfaelle(); setTimeout(() => { window.__moinplanBericht = "fertig"; }, 1500); }
 // Direktlink: …/?adresse=Rathausmarkt%201 sucht gleich los (z. B. von der Fehlerseite oder zum Teilen)
 kaufZurueck().then(k => { const a = KAUF_URL.get("adresse"); if (!k && a && a.trim()) { $("q").value = a.trim().slice(0, 120); $("searchForm").requestSubmit(); } });
 </script>
