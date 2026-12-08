@@ -3725,11 +3725,20 @@ const parseXml = t => new DOMParser().parseFromString(t, "application/xml");
 const tags = (node, n) => node.getElementsByTagNameNS("*", n);
 const diag = msg => console.warn("MoinPlan:", msg); // Dienst-Fehler nur in der Konsole
 async function getText(url, label) {
+  // Fällt ein Stadt-Dienst aus, fragt der Browser die Ersatz-Kopie auf unserem Server (jede Nacht aktualisiert).
+  const ersatz = CFG.server && /^https:\/\/geodienste\.hamburg\.de\/[^?]*\?(?=.*request=GetFeature)(?!.*StoredQuery)/i.test(url)
+    ? () => fetch(`${CFG.server}/api/ersatz/wfs?u=${encodeURIComponent(url)}`, {signal: AbortSignal.timeout(8000)}).then(r => r.ok ? r.text() : null).catch(() => null) : null;
   try {
-    const r = await fetch(url);
+    const r = await fetch(url, ersatz ? {signal: AbortSignal.timeout(20000)} : undefined);
     if (!r.ok) throw new Error("HTTP " + r.status);
-    return await r.text();
-  } catch (e) { diag(label + ": " + (e.message || e)); return null; }
+    const t = await r.text();
+    if (ersatz && /ExceptionReport/.test(t.slice(0, 600))) { const e = await ersatz(); if (e != null) return e; }
+    return t;
+  } catch (e) {
+    const x = ersatz && await ersatz();
+    if (x != null) { diag(label + ": Ersatz-Kopie (" + (e.message || e) + ")"); return x; }
+    diag(label + ": " + (e.message || e)); return null;
+  }
 }
 function planName(p) {
   for (const k of ["plan", "planname", "name", "bezeichnung", "bplan", "titel"]) if (typeof p[k] === "string" && p[k] && !isUrl(p[k])) return p[k];
@@ -3808,7 +3817,11 @@ const bfLayer = vec(bfSrc, (f, res) => {
 }, {zIndex: 10, maxResolution: BF_MAXRES});
 // Baudenkmale (Gebäude aus der Denkmalliste) rot, wie in der Bebauungsplan-Karte; nah herangezoomt für den ganzen Ausschnitt
 const DM_MAXRES = BF_MAXRES;
-const dmSrc = new ol.source.Vector({format: new ol.format.WFS(), strategy: ol.loadingstrategy.bbox, url: ext => wfsUrlBbox("https://geodienste.hamburg.de/HH_WFS_Denkmalschutz", "de.hh.up:gebaeude", ext, 1500)});
+const dmSrc = new ol.source.Vector({format: new ol.format.WFS(), strategy: ol.loadingstrategy.bbox, loader: (ext, res, proj, ok, fail) => // über getText: bei Ausfall Ersatz-Kopie
+  getText(wfsUrlBbox("https://geodienste.hamburg.de/HH_WFS_Denkmalschutz", "de.hh.up:gebaeude", ext, 1500), "Baudenkmale Karte").then(t => {
+    if (t == null) { dmSrc.removeLoadedExtent(ext); return fail(); }
+    const fs = dmSrc.getFormat().readFeatures(t, {featureProjection: proj}); dmSrc.addFeatures(fs); ok(fs);
+  }).catch(() => { dmSrc.removeLoadedExtent(ext); fail(); })});
 dmSrc.on("featuresloaderror", () => diag("Baudenkmale konnten nicht geladen werden"));
 const dmStyle = St({stroke: Sk("#ff3b30", 1.5), fill: Fl("rgba(255,59,48,.42)")});
 const dmLayer = vec(dmSrc, dmStyle, {zIndex: 9, maxResolution: DM_MAXRES, visible: false}); // erst nach der Suche (vorher nicht laden), dann mit Schalter
