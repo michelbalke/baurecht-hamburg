@@ -18,7 +18,7 @@
 <ul>
 <li>MoinPlan setzt keine Cookies, nutzt keine Werbedienste und braucht kein Benutzerkonto. Wir zählen nur anonym, wie oft gesucht und gekauft wird.</li>
 <li>Die Karten und Plandaten lädt Ihr Browser direkt von öffentlichen Stellen (Stadt Hamburg und Bundesamt für Kartographie und Geodäsie). Diese Stellen sehen dabei Ihre IP-Adresse und den gesuchten Ort.</li>
-<li>Ihr Suchverlauf und ein freigeschalteter Bericht werden nur auf Ihrem Gerät gespeichert, nicht bei uns.</li>
+<li>Ihr Suchverlauf bleibt nur auf Ihrem Gerät. Wenn Sie einen Bericht kaufen, speichern wir die Bestelldaten und den Bericht auf unserem Server, um ihn Ihnen per E-Mail zu schicken.</li>
 </ul>
 </div>
 
@@ -45,31 +45,38 @@ E-Mail: <span class="ph">[E-Mail-Adresse]</span>
 <p>Ohne diese Abrufe kann MoinPlan die gewünschte Auskunft nicht anzeigen. Rechtsgrundlage ist unser berechtigtes Interesse und Ihr Interesse, die Planungsdaten für einen Ort zu sehen (Art. 6 Abs. 1 lit. f DSGVO), beim gekauften Bericht die Erfüllung des Vertrags (Art. 6 Abs. 1 lit. b DSGVO). Beide Stellen sind öffentliche Stellen in Deutschland; was sie mit den Daten tun, regeln ihre eigenen Datenschutzhinweise, etwa beim <a href="https://www.hamburg.de/lgv" rel="noopener">LGV</a> und beim <a href="https://www.bkg.bund.de" rel="noopener">BKG</a>.</p>
 
 <h2>4. Speicherung auf Ihrem Gerät</h2>
-<p>MoinPlan speichert im lokalen Speicher Ihres Browsers (localStorage) zwei Dinge. Diese Daten verlassen Ihr Gerät nicht und wir können sie nicht sehen.</p>
+<p>MoinPlan speichert im lokalen Speicher Ihres Browsers (localStorage) zwei Dinge. Wir können diesen Speicher nicht auslesen.</p>
 <ul>
 <li><b>Zuletzt gesucht:</b> bis zu sechs zuletzt gesuchte Adressen, damit Sie sie schnell wieder aufrufen können. Sie können die Liste unter dem Suchfeld mit „Verlauf löschen“ jederzeit leeren.</li>
-<li><b>Freigeschalteter Bericht:</b> ein Vermerk, für welches Grundstück Sie den Bericht freigeschaltet haben (nur die Lage des Grundstücks, keine Namen), damit er 30 Tage auf diesem Gerät abrufbar bleibt. Danach wird der Vermerk automatisch gelöscht.</li>
+<li><b>Freigeschalteter Bericht:</b> ein Vermerk, für welches Grundstück Sie den Bericht freigeschaltet haben (nur die Lage des Grundstücks, keine Namen), bei einem Kauf zusätzlich die Kaufnummer und ein Prüfschlüssel, damit unser Server den Kauf bestätigen kann. So bleibt der Bericht 30 Tage auf diesem Gerät abrufbar. Danach wird der Vermerk automatisch gelöscht.</li>
 </ul>
 <p>Beides ist für die von Ihnen gewünschten Funktionen unbedingt erforderlich und braucht deshalb keine Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG). Sie können die Daten außerdem jederzeit über die Einstellungen Ihres Browsers löschen.</p>
 
-<h2>5. Anonyme Zählung mit GoatCounter</h2>
+<h2>5. Unser Server</h2>
+<p>Neben der Website betreiben wir einen eigenen Server in Deutschland. Ihr Browser fragt dort nach einem Suchergebnis die bei uns ausgelesenen Werte des Bebauungsplans ab (übermittelt wird nur die Kennung des Plans). Beim Kauf, bei „Bericht erneut senden“ und beim Widerruf über die Schaltfläche „Vertrag widerrufen“ gehen die nötigen Angaben an diesen Server (siehe Abschnitt 8). Dabei verarbeitet der Server technisch Ihre IP-Adresse. Wir speichern sie nicht im Klartext, sondern höchstens als gekürzten Prüfwert, um Missbrauch (zum Beispiel massenhafte Anfragen) zu erkennen.</p>
+<p>Der Server ist zurzeit über den Dienst Tailscale Funnel der Tailscale Inc., Toronto, Kanada, erreichbar. Die verschlüsselte Verbindung läuft dabei über Server von Tailscale; diese sehen Ihre IP-Adresse, aber nicht den Inhalt. Für Kanada hat die EU-Kommission ein angemessenes Datenschutzniveau festgestellt (Art. 45 DSGVO). Rechtsgrundlage ist die Erfüllung des Vertrags (Art. 6 Abs. 1 lit. b DSGVO) und unser berechtigtes Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</p>
+
+<h2>6. Anonyme Zählung mit GoatCounter</h2>
 <p>Um zu sehen, wie MoinPlan genutzt wird, zählen wir einige Ereignisse: ein Suchergebnis wurde angezeigt, das Angebot für den Bericht wurde geöffnet, ein Bericht wurde gekauft oder als PDF gespeichert. Übermittelt werden dabei nur der Name des Ereignisses und die Art des Plans (zum Beispiel „Bebauungsplan“), nicht die gesuchte Adresse. Seitenaufrufe zählen wir nicht. Es werden keine Cookies gesetzt und auf Ihrem Gerät wird nichts gespeichert.</p>
 <p>Dafür nutzen wir GoatCounter, betrieben von Martin Tournoij, Irland. Beim ersten Ereignis lädt Ihr Browser ein kleines Skript von gc.zgo.at und sendet die Zählung an goatcounter.com. Dabei verarbeitet GoatCounter technisch Ihre IP-Adresse und Angaben zum Browser. Nach eigenen Angaben speichert GoatCounter keine IP-Adressen, keine vollständigen Browserkennungen und keine Kennung zum Wiedererkennen, sondern nur zusammengefasste Zahlen je Tag oder Stunde (etwa Browser, Betriebssystem, Land). Um wiederholte Besuche zu erkennen, hält GoatCounter eine Zuordnung aus IP-Adresse und Browserkennung höchstens acht Stunden im Arbeitsspeicher, nicht in der Datenbank. Die Daten liegen auf Servern der Hetzner Online GmbH in Finnland und Deutschland. Mehr dazu in der <a href="https://www.goatcounter.com/help/privacy" rel="noopener">Datenschutzerklärung von GoatCounter</a>.</p>
 <p>Rechtsgrundlage ist unser berechtigtes Interesse, zu verstehen, wie unser Angebot genutzt wird, und es zu verbessern (Art. 6 Abs. 1 lit. f DSGVO).</p>
 
-<h2>6. Kontakt per E-Mail</h2>
+<h2>7. E-Mail</h2>
 <p>Wenn Sie uns schreiben, verarbeiten wir Ihre Angaben, um Ihre Anfrage zu beantworten (Art. 6 Abs. 1 lit. b DSGVO, sonst lit. f). Wir löschen sie, wenn die Anfrage erledigt ist und keine gesetzliche Aufbewahrungspflicht besteht.</p>
+<p>Unsere Postfächer und den Versand unserer E-Mails (Bestellbestätigung, Bericht, Rechnung) stellt die STRATO GmbH, Otto-Ostrowski-Straße 7, 10249 Berlin, als Auftragsverarbeiter bereit (Art. 28 DSGVO).</p>
+<p>Damit wir eingehende E-Mails schneller sortieren können (zum Beispiel Frage, Beschwerde oder Widerruf), lassen wir sie automatisch von einem KI-Dienst einordnen und kurz zusammenfassen; auf Wunsch schlägt die KI einen Antwortentwurf vor. Jede Antwort prüfen und verschicken wir selbst, die KI entscheidet nichts. Dafür werden Absender, Betreff und Text der E-Mail an Anthropic übermittelt (Anthropic, PBC, 548 Market Street, San Francisco, CA 94104, USA). Anthropic verarbeitet die Daten als Auftragsverarbeiter und nutzt sie nicht zum Training. Die Übermittlung in die USA stützt sich auf die EU-Standardvertragsklauseln (Art. 46 DSGVO). Rechtsgrundlage ist unser berechtigtes Interesse, Anfragen zügig und zuverlässig zu bearbeiten (Art. 6 Abs. 1 lit. f DSGVO); Sie können dem jederzeit widersprechen.</p>
 
-<h2>7. Kauf des Berichts</h2>
-<div class="hinweis">Zurzeit ist der Kauf nur eine Vorschau: Es wird kein Geld abgebucht und es werden dafür keine Daten an uns oder an einen Zahlungsdienst übermittelt.</div>
-<p>Sobald die Bezahlung eingerichtet ist, gilt: Für den Kauf verarbeiten wir Ihre E-Mail-Adresse (für die Bestellbestätigung), die Bestelldaten (Grundstück, Datum, Preis) und die Angaben zur Zahlung, um den Vertrag zu erfüllen (Art. 6 Abs. 1 lit. b DSGVO). Die Zahlung wickelt <span class="ph">[Zahlungsanbieter mit Anschrift, z. B. Stripe Payments Europe Ltd., Dublin, Irland]</span> ab; dessen Datenschutzhinweise gelten dafür ergänzend. Rechnungen und Buchungsbelege bewahren wir acht Jahre auf, weil das Steuer- und Handelsrecht es verlangt (§ 147 AO, § 257 HGB; Art. 6 Abs. 1 lit. c DSGVO).</p>
+<h2>8. Kauf des Berichts</h2>
+<div class="hinweis">Zurzeit ist der Kauf nur eine Vorschau bzw. ein Testbetrieb: Es wird kein echtes Geld abgebucht.</div>
+<p>Für den Kauf verarbeiten wir Ihre E-Mail-Adresse (für die Bestellbestätigung), die Bestelldaten (Adresse, Flurstück und Lage des Grundstücks, Bebauungsplan, Datum, Preis, Berichts- und Rechnungsnummer) und die Angaben zur Zahlung, um den Vertrag zu erfüllen (Art. 6 Abs. 1 lit. b DSGVO). Die Zahlung wickelt <span class="ph">[Zahlungsanbieter mit Anschrift, z. B. Stripe Payments Europe Ltd., Dublin, Irland]</span> ab; dessen Datenschutzhinweise gelten dafür ergänzend. Rechnungen und Buchungsbelege bewahren wir acht Jahre auf, weil das Steuer- und Handelsrecht es verlangt (§ 147 AO, § 257 HGB; Art. 6 Abs. 1 lit. c DSGVO).</p>
+<p>Damit der Bericht in der E-Mail genau so aussieht wie bei Ihnen (mit 3D-Ansicht und eingezeichnetem Bauvorhaben), schickt Ihr Browser das fertige PDF an unseren Server. Wir speichern die Bestelldaten und die Fassungen des Berichts, um ihn zu verschicken, bei Rückfragen nachzuvollziehen und fehlende Angaben nachzuliefern, und löschen die Berichte, wenn sie dafür nicht mehr gebraucht werden. Erklären Sie einen Widerruf über die Schaltfläche „Vertrag widerrufen“, speichern wir Name, E-Mail-Adresse, Angaben zum Kauf und den Zeitpunkt und schicken Ihnen die Eingangsbestätigung (Art. 6 Abs. 1 lit. c DSGVO, § 356a BGB).</p>
 
-<h2>8. Ihre Rechte</h2>
+<h2>9. Ihre Rechte</h2>
 <p>Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18) und Datenübertragbarkeit (Art. 20). Schreiben Sie dafür einfach an die oben genannte E-Mail-Adresse.</p>
 <p><b>Widerspruchsrecht:</b> Soweit wir Daten auf Grundlage berechtigter Interessen verarbeiten (Art. 6 Abs. 1 lit. f DSGVO), können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben, jederzeit widersprechen (Art. 21 DSGVO).</p>
 <p>Sie können sich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO). Für uns zuständig ist der Hamburgische Beauftragte für Datenschutz und Informationsfreiheit, Ludwig-Erhard-Straße 22, 20459 Hamburg, <a href="https://datenschutz-hamburg.de" rel="noopener">datenschutz-hamburg.de</a>.</p>
 
-<h2>9. Sonstiges</h2>
+<h2>10. Sonstiges</h2>
 <p>Die Verbindung ist mit HTTPS verschlüsselt. Es gibt keine automatisierte Entscheidungsfindung und kein Profiling. Sie müssen keine personenbezogenen Daten angeben, um MoinPlan zu nutzen; ohne Adresse oder Kartenpunkt kann die Seite aber keine Auskunft zeigen.</p>
 </main>
 <footer class="recht"><a href="impressum.html">Impressum</a><a href="datenschutz.html" aria-current="page">Datenschutz</a><a href="agb.html">AGB</a><a href="widerruf.html">Widerruf</a><a href="lizenzen.html">Quellen und Lizenzen</a></footer>

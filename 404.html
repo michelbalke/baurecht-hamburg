@@ -10,7 +10,7 @@
 <style>
 :root { color-scheme: dark; --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif; }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; background: #000; color: #fff; font: 16px/1.5 var(--sans); letter-spacing: -.01em; -webkit-font-smoothing: antialiased; padding: 24px 16px; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; place-items: center; background: #000; color: #fff; font: 16px/1.5 var(--sans); letter-spacing: -.01em; -webkit-font-smoothing: antialiased; padding: 24px 16px; }
 main { width: 100%; max-width: 460px; background: #1c1c1e; border-radius: 28px; padding: 28px 22px; text-align: center; }
 svg { width: 44px; height: 44px; }
 h1 { font-size: 26px; line-height: 1.2; letter-spacing: -.02em; margin: 16px 0 8px; }
@@ -20,6 +20,8 @@ input { flex: 1; min-width: 0; font: inherit; color: #fff; background: none; bor
 input::placeholder { color: rgba(235,235,245,.5); }
 button, a.btn { font: inherit; font-weight: 600; border: 0; border-radius: 999px; padding: 9px 16px; background: #4766f0; color: #fff; cursor: pointer; text-decoration: none; }
 a.home { color: #8ea2ff; font-weight: 600; text-decoration: none; }
+footer { font-size: 13px; color: rgba(235,235,245,.45); padding-top: 16px; }
+footer a { color: inherit; text-decoration: none; margin: 0 8px; }
 </style>
 </head>
 <body>
@@ -33,5 +35,6 @@ a.home { color: #8ea2ff; font-weight: 600; text-decoration: none; }
   </form>
   <a class="home" href="https://moinplan.de/">Zur Startseite von MoinPlan</a>
 </main>
+<footer><a href="https://moinplan.de/impressum.html">Impressum</a><a href="https://moinplan.de/datenschutz.html">Datenschutz</a></footer>
 </body>
 </html>

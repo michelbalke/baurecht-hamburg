@@ -19,7 +19,7 @@
 <button type="button" class="btn" id="start">Vertrag widerrufen</button>
 <form class="widerruf" id="form" hidden>
 <label>Ihr Name<input name="name" autocomplete="name" required></label>
-<label>Welcher Kauf? (Bestellnummer oder Grundstück und Kaufdatum)<input name="vertrag" required></label>
+<label>Welcher Kauf? (Berichtsnummer, Rechnungsnummer oder Grundstück und Kaufdatum)<input name="vertrag" required></label>
 <label>E-Mail-Adresse für die Eingangsbestätigung<input name="mail" type="email" autocomplete="email" required></label>
 <button type="submit" class="btn">Widerruf bestätigen</button>
 </form>
@@ -53,20 +53,29 @@
 
 <script>
 // Widerrufsfunktion (§ 356a BGB): Schritt 1 „Vertrag widerrufen“, Schritt 2 „Widerruf bestätigen“.
-// Die Seite ist statisch: Sie öffnet eine fertige E-Mail an uns und zeigt Datum und Uhrzeit.
-// Die automatische Eingangsbestätigung kommt mit dem Zahlungsanbieter bzw. Mail-Versand.
-const AN = ""; // aus betreiber.json (bauen.py), leer = Vorschau
+// Die Erklärung geht direkt an den MoinPlan-Server; der schickt sofort die Eingangsbestätigung per E-Mail (Inhalt, Datum, Uhrzeit).
+// Ist der Server nicht erreichbar, öffnet sich ersatzweise eine fertige E-Mail an uns.
+const AN = "", SERVER = "https://pi.tail8fde4c.ts.net"; // aus betreiber.json (bauen.py)
 const $ = id => document.getElementById(id);
 $("start").onclick = () => { $("start").hidden = true; $("form").hidden = false; $("form").elements.name.focus(); };
-$("form").onsubmit = e => {
+$("form").onsubmit = async e => {
   e.preventDefault();
   const f = e.target.elements, jetzt = new Date().toLocaleString("de-DE", {dateStyle: "long", timeStyle: "short"});
+  const knopf = e.target.querySelector("button[type=submit]"); knopf.disabled = true;
+  const fertig = t => { $("form").hidden = true; $("fertig").hidden = false; $("fertig").textContent = t; };
+  if (SERVER) {
+    try {
+      const r = await fetch(SERVER + "/api/widerruf", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({name: f.name.value, vertrag: f.vertrag.value, mail: f.mail.value})});
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok) return fertig(`Ihr Widerruf ist am ${d.zeit} bei uns eingegangen. ${d.bestaetigung ? `Die Eingangsbestätigung haben wir an ${f.mail.value} geschickt (bitte auch im Spam-Ordner nachsehen).` : `Die Eingangsbestätigung schicken wir Ihnen in Kürze an ${f.mail.value}.`}`);
+      if (r.status === 400 && d.fehler) { knopf.disabled = false; $("fertig").hidden = false; $("fertig").textContent = d.fehler; return; }
+    } catch { /* Server nicht erreichbar: weiter mit E-Mail */ }
+  }
   const text = `Hiermit widerrufe ich den Vertrag über den folgenden Grundstücksbericht:\n${f.vertrag.value}\n\nName: ${f.name.value}\nE-Mail für die Bestätigung: ${f.mail.value}\nErklärt am: ${jetzt}`;
   if (AN) location.href = `mailto:${AN}?subject=${encodeURIComponent("Widerruf Grundstücksbericht")}&body=${encodeURIComponent(text)}`;
-  $("form").hidden = true; $("fertig").hidden = false;
-  $("fertig").textContent = AN
+  fertig(AN
     ? `Ihr Widerruf vom ${jetzt} ist vorbereitet. Bitte senden Sie die geöffnete E-Mail ab. Wir bestätigen den Eingang unverzüglich an ${f.mail.value}.`
-    : `Vorschau: Hier wird noch nichts gesendet, weil der Kauf noch nicht freigeschaltet ist.`;
+    : `Der Widerruf konnte gerade nicht übermittelt werden. Bitte versuchen Sie es gleich noch einmal.`);
 };
 </script>
 </main>
