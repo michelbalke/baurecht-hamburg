@@ -1,0 +1,37 @@
+# Lädt die fertige Website bei jedem Push auf main per SFTP auf den Strato-Webspace.
+# Bleibt AUS, solange im Repo kein Geheimnis STRATO_HOST eingetragen ist
+# (Settings > Secrets and variables > Actions: STRATO_HOST, STRATO_USER, STRATO_PASSWORT).
+# Zielordner auf dem Webspace: /moinplan (dort die Domain in Strato hinzeigen lassen).
+# Nur dieser Ordner wird abgeglichen; was sonst auf dem Webspace liegt, bleibt unberührt.
+name: Strato hochladen
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency: strato
+jobs:
+  hochladen:
+    runs-on: ubuntu-latest
+    env:
+      HOST: ${{ secrets.STRATO_HOST }}
+      USER: ${{ secrets.STRATO_USER }}
+      PASS: ${{ secrets.STRATO_PASSWORT }}
+      ORDNER: /moinplan
+    steps:
+      - name: Noch nicht eingerichtet?
+        if: env.HOST == ''
+        run: echo "STRATO_HOST fehlt, nichts hochgeladen."
+      - uses: actions/checkout@v4
+        if: env.HOST != ''
+      - name: Hochladen
+        if: env.HOST != ''
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y lftp
+          LFTP_PASSWORD="$PASS" lftp --env-password -u "$USER" "sftp://$HOST" -e "
+            set sftp:auto-confirm yes; set net:max-retries 3;
+            mkdir -pf $ORDNER;
+            mirror -R --delete --parallel=4 --verbose=1 \
+              --exclude-glob .git/ --exclude-glob .github/ \
+              --exclude-glob README.md --exclude-glob LIVEGANG.md --exclude-glob CNAME \
+              ./ $ORDNER/;
+            bye"
