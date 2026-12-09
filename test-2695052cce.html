@@ -5426,7 +5426,7 @@ const berichtNr = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b 
 // Bericht, wie ihn der Käufer im Browser sieht (mit 3D-Bild und Bauvorhaben), an den Server schicken: Mail und Mail-Link
 // liefern dann genau dieses PDF, und zur Berichtsnummer ist gespeichert, was der Bericht enthielt. Neu, sobald er sich ändert.
 let hochTimer = 0, hochLaeuft = false;
-function hochladenBald() { clearTimeout(hochTimer); if (rep.kauf && !druck) hochTimer = setTimeout(() => berichtHochladen(), 4000); }
+function hochladenBald() { clearTimeout(hochTimer); if (rep.kauf && !druck) hochTimer = setTimeout(() => berichtHochladen(), 1500); }
 function pdfMeta() { return {datei: `${berichtName()}.pdf`, title: `MoinPlan Grundstücksbericht ${rep.nr} – ${rep.place || ""}`, fuss: `MoinPlan – Grundstücksbericht Nr. ${rep.nr} – ${(rep.place || "").split(",")[0]}`}; }
 async function berichtHochladen(blob) {
   const mine = rep, k = rep.kauf; if (!k || druck || typeof PdfBericht === "undefined") return;
