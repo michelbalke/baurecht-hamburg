@@ -26,11 +26,17 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then exit 1; fi
       - uses: actions/checkout@v4
         if: env.HOST != ''
+      - name: rclone holen
+        if: env.HOST != ''
+        timeout-minutes: 5
+        run: |
+          curl -fsSL -o rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
+          unzip -q -j rc.zip '*/rclone' -d "$HOME/bin" && rm rc.zip
+          echo "$HOME/bin" >> "$GITHUB_PATH"; "$HOME/bin/rclone" version | head -1
       - name: Verbindung testen
         if: env.HOST != ''
-        timeout-minutes: 3
+        timeout-minutes: 2
         run: |
-          sudo apt-get -qq update && sudo apt-get -qq install -y rclone >/dev/null
           O=$(rclone obscure "$PASS"); echo "::add-mask::$O"; echo "RCLONE_SFTP_PASS=$O" >> "$GITHUB_ENV"
           export RCLONE_SFTP_PASS=$O
           rclone lsf ":sftp:/" --sftp-host "$HOST" --sftp-user "$USER" --sftp-shell-type none \
