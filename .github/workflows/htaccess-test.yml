@@ -1,4 +1,4 @@
-name: htaccess-Test (nur Test-Zweig)
+name: Live-Prüfung moinplan.de (nur Test-Zweig)
 on:
   push:
     branches: [claude/project-thread-7sq4ug]
@@ -6,40 +6,14 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Apache mit .htaccess starten
+      - name: DNS und Antworten
         run: |
-          printf '%s\n' \
-            'LoadModule rewrite_module modules/mod_rewrite.so' \
-            'LoadModule headers_module modules/mod_headers.so' \
-            'LoadModule deflate_module modules/mod_deflate.so' \
-            '<Directory "/usr/local/apache2/htdocs">' \
-            '  AllowOverride All' \
-            '  Require all granted' \
-            '</Directory>' > httpd-extra.conf
-          docker run -d --name web -p 8080:80 -v "$PWD":/usr/local/apache2/htdocs:ro -v "$PWD/httpd-extra.conf":/usr/local/apache2/conf/extra.conf:ro httpd:2.4 \
-            bash -c 'echo "Include conf/extra.conf" >> conf/httpd.conf && httpd-foreground'
-          sleep 3; docker logs web
-      - name: Prüfen
-        run: |
-          H='Host: moinplan.de'; P='X-Forwarded-Proto: https'; U=http://localhost:8080
-          c() { curl -s -o /dev/null -w "%{http_code} %{redirect_url} %{content_type}" "$@"; }
-          F=0; t() { if echo "$2" | grep -q "$3"; then echo "OK $1 ($2)"; else echo "FEHLER $1: $2"; F=1; fi; }
-          t "http->https"       "$(c -H "$H" $U/)"                                  "^301 https://moinplan.de/"
-          t "https 200"         "$(c -H "$H" -H "$P" $U/)"                          "^200"
-          t "www->ohne"         "$(c -H 'Host: www.moinplan.de' -H "$P" $U/agb.html)" "^301 https://moinplan.de/agb.html"
-          W=$(ls wissen/*.html | head -1); W=${W%.html}
-          t "ohne .html"        "$(c -H "$H" -H "$P" $U/$W)"                        "^200"
-          t "404"               "$(c -H "$H" -H "$P" $U/gibtsnicht)"                "^404"
-          curl -s -H "$H" -H "$P" $U/gibtsnicht | grep -qi "<html" && echo "OK 404-Seite" || { echo "FEHLER 404-Seite"; F=1; }
-          t "README gesperrt"   "$(c -H "$H" -H "$P" $U/README.md)"                 "^403"
-          t "CNAME gesperrt"    "$(c -H "$H" -H "$P" $U/CNAME)"                     "^403"
-          t "manifest MIME"     "$(c -H "$H" -H "$P" $U/site.webmanifest)"          "manifest+json"
-          t "wasm MIME"         "$(c -H "$H" -H "$P" $U/cesium/ThirdParty/zip-module.wasm)" "application/wasm"
-          t "Testseite"         "$(c -H "$H" -H "$P" $U/test-2695052cce.html)"      "^200 .*text/html"
-          t "keine Ordnerliste" "$(c -H "$H" -H "$P" $U/cesium/)"                   "^403\|^404"
-          curl -s -D h.txt -o /dev/null -H "$H" -H "$P" -H 'Accept-Encoding: gzip' $U/index.html; cat h.txt
-          grep -qi "content-encoding: gzip" h.txt && echo "OK gzip" || { echo "FEHLER gzip"; F=1; }
-          grep -qi "cache-control: no-cache" h.txt && echo "OK cache" || { echo "FEHLER cache"; F=1; }
-          docker logs web 2>&1 | tail -20
-          exit $F
+          for t in A AAAA MX; do echo "moinplan.de $t: $(dig +short moinplan.de $t | tr '\n' ' ')"; done
+          for t in A AAAA CNAME; do echo "www $t: $(dig +short www.moinplan.de $t | tr '\n' ' ')"; done
+          echo "api A: $(dig +short api.moinplan.de A | tr '\n' ' ')"
+          echo "NS: $(dig +short moinplan.de NS | tr '\n' ' ')"
+          for u in https://moinplan.de/ http://moinplan.de/ https://www.moinplan.de/ https://moinplan.de/README.md https://moinplan.de/test-2695052cce.html https://moinplan.de/gibtsnicht https://moinplan.de/wissen/abstandsflaechen; do
+            echo "== $u"; curl -sI -m 20 "$u" | grep -iE "^HTTP|^server|^location|^x-github|^strict|^content-type" || echo "keine Antwort"
+          done
+          curl -s -m 20 https://moinplan.de/ | grep -o "<title>[^<]*" | head -1
+          echo | openssl s_client -connect moinplan.de:443 -servername moinplan.de 2>/dev/null | openssl x509 -noout -issuer -subject -ext subjectAltName -dates 2>/dev/null | head -8
