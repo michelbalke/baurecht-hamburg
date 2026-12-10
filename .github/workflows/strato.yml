@@ -26,25 +26,31 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then exit 1; fi
       - uses: actions/checkout@v4
         if: env.HOST != ''
+      - name: Verbindung testen
+        if: env.HOST != ''
+        timeout-minutes: 3
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y rclone >/dev/null
+          O=$(rclone obscure "$PASS"); echo "::add-mask::$O"; echo "RCLONE_SFTP_PASS=$O" >> "$GITHUB_ENV"
+          export RCLONE_SFTP_PASS=$O
+          rclone lsf ":sftp:/" --sftp-host "$HOST" --sftp-user "$USER" --sftp-shell-type none \
+            --contimeout 20s --timeout 30s --low-level-retries 1 --retries 1 -v
+          echo "OK: Anmeldung bei Strato klappt."
       - name: Hochladen
         if: env.HOST != ''
+        timeout-minutes: 25
         run: |
-          sudo apt-get -qq update && sudo apt-get -qq install -y lftp
-          LFTP_PASSWORD="$PASS" lftp --env-password -u "$USER" "sftp://$HOST" -e "
-            set sftp:auto-confirm yes; set net:max-retries 3;
-            mkdir -pf $ORDNER;
-            mirror -R --delete --parallel=4 --verbose=1 \
-              --exclude-glob .git/ --exclude-glob .github/ \
-              --exclude-glob README.md --exclude-glob LIVEGANG.md --exclude-glob CNAME --exclude-glob .nojekyll \
-              ./ $ORDNER/;
-            bye"
+          rclone sync ./ ":sftp:$ORDNER" --sftp-host "$HOST" --sftp-user "$USER" --sftp-shell-type none \
+            --sftp-disable-hashcheck --transfers 8 --checkers 8 --contimeout 20s --timeout 60s \
+            --exclude "/.git/**" --exclude "/.github/**" --exclude "/README.md" --exclude "/LIVEGANG.md" \
+            --exclude "/CNAME" --exclude "/.nojekyll" --stats 20s --stats-one-line -v
       - name: Prüfen, ob alles oben ist
         if: env.HOST != ''
+        timeout-minutes: 3
         run: |
-          LFTP_PASSWORD="$PASS" lftp --env-password -u "$USER" "sftp://$HOST" -e "
-            set sftp:auto-confirm yes; cls -1a $ORDNER/; bye" > liste.txt
+          rclone lsf ":sftp:$ORDNER" --sftp-host "$HOST" --sftp-user "$USER" --sftp-shell-type none --contimeout 20s > liste.txt
           cat liste.txt
           for f in index.html .htaccess 404.html test-2695052cce.html; do
-            grep -q "$f" liste.txt || { echo "FEHLT: $f"; exit 1; }
+            grep -qx "$f" liste.txt || { echo "FEHLT: $f"; exit 1; }
           done
           echo "OK: Website liegt in $ORDNER auf dem Strato-Webspace."
