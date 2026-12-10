@@ -20,7 +20,10 @@ jobs:
     steps:
       - name: Noch nicht eingerichtet?
         if: env.HOST == ''
-        run: echo "STRATO_HOST fehlt, nichts hochgeladen."
+        run: |
+          echo "STRATO_HOST fehlt, nichts hochgeladen."
+          # Von Hand gestartet: als Fehler melden, damit man es sieht
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then exit 1; fi
       - uses: actions/checkout@v4
         if: env.HOST != ''
       - name: Hochladen
