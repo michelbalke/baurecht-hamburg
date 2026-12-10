@@ -30,6 +30,10 @@ jobs:
         if: env.HOST != ''
         timeout-minutes: 5
         run: |
+          # Servername säubern: "sftp://", Pfad, ":22" und Leerzeichen weg
+          H="$(echo "$HOST" | tr -d '[:space:]')"; H="${H#*://}"; H="${H%%/*}"; H="${H##*@}"; H="${H%%:*}"
+          echo "::add-mask::$H"; echo "HOST=$H" >> "$GITHUB_ENV"
+          echo "Servername hat $(echo -n "$H" | wc -c) Zeichen, endet auf: ...${H: -15}"
           curl -fsSL -o rc.zip https://downloads.rclone.org/rclone-current-linux-amd64.zip
           unzip -q -j rc.zip '*/rclone' -d "$HOME/bin" && rm rc.zip
           echo "$HOME/bin" >> "$GITHUB_PATH"; "$HOME/bin/rclone" version | head -1
