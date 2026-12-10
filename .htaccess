@@ -8,8 +8,13 @@ AddDefaultCharset utf-8
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  # Immer HTTPS und ohne www
-  RewriteCond %{HTTPS} !=on [OR]
+  # Immer HTTPS. Alle drei Bedingungen müssen zutreffen, damit hinter
+  # Strato-Proxys keine Endlos-Umleitung entstehen kann.
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{SERVER_PORT} !=443
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://moinplan.de%{REQUEST_URI} [R=301,L]
+  # Ohne www
   RewriteCond %{HTTP_HOST} ^www\. [NC]
   RewriteRule ^ https://moinplan.de%{REQUEST_URI} [R=301,L]
   # /wissen/abc -> /wissen/abc.html (wie GitHub Pages)
@@ -44,6 +49,6 @@ AddDefaultCharset utf-8
 </IfModule>
 
 # Interne Dateien nicht ausliefern
-<FilesMatch "^(README\.md|LIVEGANG\.md|CNAME)$">
+<FilesMatch "^(README\.md|LIVEGANG\.md|CNAME|\.nojekyll)$">
   Require all denied
 </FilesMatch>

@@ -32,6 +32,16 @@ jobs:
             mkdir -pf $ORDNER;
             mirror -R --delete --parallel=4 --verbose=1 \
               --exclude-glob .git/ --exclude-glob .github/ \
-              --exclude-glob README.md --exclude-glob LIVEGANG.md --exclude-glob CNAME \
+              --exclude-glob README.md --exclude-glob LIVEGANG.md --exclude-glob CNAME --exclude-glob .nojekyll \
               ./ $ORDNER/;
             bye"
+      - name: Prüfen, ob alles oben ist
+        if: env.HOST != ''
+        run: |
+          LFTP_PASSWORD="$PASS" lftp --env-password -u "$USER" "sftp://$HOST" -e "
+            set sftp:auto-confirm yes; cls -1a $ORDNER/; bye" > liste.txt
+          cat liste.txt
+          for f in index.html .htaccess 404.html test-2695052cce.html; do
+            grep -q "$f" liste.txt || { echo "FEHLT: $f"; exit 1; }
+          done
+          echo "OK: Website liegt in $ORDNER auf dem Strato-Webspace."
